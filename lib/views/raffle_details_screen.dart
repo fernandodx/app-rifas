@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/raffle.dart';
-import 'checkout_screen.dart';
 import '../utils/image_helper.dart';
+import '../widgets/custom_app_bar.dart';
 
 class RaffleDetailsScreen extends StatelessWidget {
   final Raffle raffle;
@@ -11,7 +12,7 @@ class RaffleDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(raffle.titulo)),
+      appBar: CustomAppBar(title: raffle.titulo),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -31,11 +32,9 @@ class RaffleDetailsScreen extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CheckoutScreen(raffle: raffle),
-                  ),
+                context.push(
+                  '/checkout/${raffle.id}',
+                  extra: raffle,
                 );
               },
               child: const Text('Comprar Cota'),

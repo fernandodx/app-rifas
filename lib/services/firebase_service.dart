@@ -1,10 +1,28 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/app_user.dart';
 import '../models/raffle.dart';
 import '../models/ticket.dart';
 import 'dart:math';
 
 class FirebaseService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  // Users
+  Future<AppUser?> getUserProfile(String uid) async {
+    final doc = await _db.collection('users').doc(uid).get();
+    if (doc.exists) {
+      return AppUser.fromFirestore(doc);
+    }
+    return null;
+  }
+
+  Future<void> createUserProfile(AppUser user) async {
+    await _db.collection('users').doc(user.id).set(user.toFirestore());
+  }
+
+  Future<void> updateUserProfile(AppUser user) async {
+    await _db.collection('users').doc(user.id).update(user.toFirestore());
+  }
 
   // Rifas
   Stream<List<Raffle>> getRaffles() {
@@ -56,6 +74,7 @@ class FirebaseService {
         quantidade: ticket.quantidade,
         comprovanteBase64: ticket.comprovanteBase64,
         numeros: newNumbers.toList(),
+        codigoVendedor: ticket.codigoVendedor,
       );
 
       // Add the new ticket to the subcollection
@@ -73,6 +92,28 @@ class FirebaseService {
         .map((snapshot) => snapshot.docs
             .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
             .toList());
+  }
+
+  Stream<List<MapEntry<String, int>>> getRanking(String raffleId) {
+    return _db
+        .collection('raffles')
+        .doc(raffleId)
+        .collection('tickets')
+        .snapshots()
+        .map((snapshot) {
+          final Map<String, int> counts = {};
+          for (var doc in snapshot.docs) {
+            final data = doc.data();
+            final codigoVendedor = data['codigoVendedor'] as String?;
+            if (codigoVendedor != null && codigoVendedor.isNotEmpty) {
+              final qtde = data['quantidade'] as int? ?? 0;
+              counts[codigoVendedor] = (counts[codigoVendedor] ?? 0) + qtde;
+            }
+          }
+          final sortedList = counts.entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+          return sortedList;
+        });
   }
   
   Future<void> validatePayment(String raffleId, String ticketId) {

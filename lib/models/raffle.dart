@@ -8,6 +8,8 @@ class Raffle {
   final double valorCota;
   final String fotoBase64;
   final String pixBase64;
+  final String premiacao;
+  final DateTime dataSorteio;
   final String status;
   final String? ganhadorNome;
   final int? numeroSorteado;
@@ -20,6 +22,8 @@ class Raffle {
     required this.valorCota,
     required this.fotoBase64,
     required this.pixBase64,
+    required this.premiacao,
+    required this.dataSorteio,
     this.status = 'aberta',
     this.ganhadorNome,
     this.numeroSorteado,
@@ -35,6 +39,8 @@ class Raffle {
       valorCota: (data['valor_cota'] ?? 0).toDouble(),
       fotoBase64: data['foto_base64'] ?? '',
       pixBase64: data['pix_base64'] ?? '',
+      premiacao: data['premiacao'] ?? '',
+      dataSorteio: (data['data_sorteio'] as Timestamp?)?.toDate() ?? DateTime.now().add(const Duration(days: 7)),
       status: data['status'] ?? 'aberta',
       ganhadorNome: data['ganhador_nome'],
       numeroSorteado: data['numero_sorteado'],
@@ -49,6 +55,8 @@ class Raffle {
       'valor_cota': valorCota,
       'foto_base64': fotoBase64,
       'pix_base64': pixBase64,
+      'premiacao': premiacao,
+      'data_sorteio': Timestamp.fromDate(dataSorteio),
       'status': status,
       'ganhador_nome': ganhadorNome,
       'numero_sorteado': numeroSorteado,

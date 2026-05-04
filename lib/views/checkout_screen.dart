@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../models/raffle.dart';
 import '../models/ticket.dart';
 import '../services/firebase_service.dart';
 import '../utils/image_helper.dart';
+import '../widgets/custom_app_bar.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Raffle raffle;
@@ -19,6 +21,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _nameController = TextEditingController();
   final _whatsappController = TextEditingController();
   final _addressController = TextEditingController();
+  final _codigoVendedorController = TextEditingController();
   int _quantity = 1;
   String? _proofBase64;
 
@@ -27,7 +30,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final firebaseService = Provider.of<FirebaseService>(context, listen: false);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
+      appBar: const CustomAppBar(title: 'Checkout'),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -52,6 +55,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   decoration: const InputDecoration(labelText: 'Endereço'),
                   validator: (value) =>
                       value!.isEmpty ? 'Campo obrigatório' : null,
+                ),
+                TextFormField(
+                  controller: _codigoVendedorController,
+                  decoration: const InputDecoration(
+                    labelText: 'Código do Vendedor (Opcional)',
+                    hintText: 'Apenas números',
+                  ),
+                  keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -94,12 +105,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         quantidade: _quantity,
                         comprovanteBase64: _proofBase64!,
                         numeros: [], // Serão gerados no backend
+                        codigoVendedor: _codigoVendedorController.text.trim(),
                       );
                       firebaseService.purchaseTicket(widget.raffle.id, ticket);
-                      Navigator.pop(context);
+                      context.pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Compra enviada para validação!')),
+                      );
+                    } else if (_proofBase64 == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Por favor, anexe o comprovante.')),
+                      );
                     }
                   },
                   child: const Text('Finalizar Compra'),
+                ),
+                const SizedBox(height: 20),
+                TextButton.icon(
+                  onPressed: () => context.push('/ranking/${widget.raffle.id}', extra: widget.raffle),
+                  icon: const Icon(Icons.emoji_events, color: Colors.amber),
+                  label: const Text('Ver Ranking de Vendedores', style: TextStyle(color: Colors.amber)),
                 ),
               ],
             ),

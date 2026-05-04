@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+
 import 'services/auth_service.dart';
 import 'services/firebase_service.dart';
-import 'views/login_screen.dart';
-import 'views/home_screen.dart';
-import 'views/admin_panel.dart';
-import 'views/register_screen.dart';
+import 'stores/auth_store.dart';
+import 'stores/raffle_store.dart';
+import 'utils/router.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -14,7 +14,21 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const MyApp());
+
+  final authService = AuthService();
+  final firebaseService = FirebaseService();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<AuthService>.value(value: authService),
+        Provider<FirebaseService>.value(value: firebaseService),
+        Provider<AuthStore>(create: (_) => AuthStore(authService, firebaseService), lazy: false),
+        Provider<RaffleStore>(create: (_) => RaffleStore(firebaseService), lazy: false),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -22,51 +36,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        Provider<AuthService>(
-          create: (_) => AuthService(),
-        ),
-        Provider<FirebaseService>(
-          create: (_) => FirebaseService(),
-        ),
-      ],
-      child: MaterialApp(
-        title: 'App de Rifas',
-        theme: ThemeData(
-          primarySwatch: Colors.blue,
-        ),
-        initialRoute: '/',
-        routes: {
-          '/': (context) => const Wrapper(),
-          '/admin': (context) => const AdminPanel(),
-          '/register': (context) => const RegisterScreen(),
-        },
+    return MaterialApp.router(
+      title: 'App de Rifas',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
       ),
-    );
-  }
-}
-
-class Wrapper extends StatelessWidget {
-  const Wrapper({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final authService = Provider.of<AuthService>(context);
-    return StreamBuilder(
-      stream: authService.user,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.active) {
-          final user = snapshot.data;
-          return user == null ? const LoginScreen() : const HomeScreen();
-        } else {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
-      },
+      routerConfig: appRouter,
     );
   }
 }

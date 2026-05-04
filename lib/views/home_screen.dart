@@ -1,26 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/firebase_service.dart';
-import '../models/raffle.dart';
-import 'raffle_details_screen.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:go_router/go_router.dart';
+import '../stores/raffle_store.dart';
+import '../widgets/custom_app_bar.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final firebaseService = Provider.of<FirebaseService>(context);
+    final raffleStore = Provider.of<RaffleStore>(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Rifas'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.admin_panel_settings),
-            onPressed: () => Navigator.pushNamed(context, '/admin'),
-          ),
-        ],
-      ),
+      appBar: const CustomAppBar(title: 'Rifas'),
       body: Column(
         children: [
           const Padding(
@@ -36,17 +29,17 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: StreamBuilder<List<Raffle>>(
-              stream: firebaseService.getRaffles(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Text('Erro: ${snapshot.error}');
-                }
-                if (snapshot.connectionState == ConnectionState.waiting) {
+            child: Observer(
+              builder: (_) {
+                if (raffleStore.isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final raffles = snapshot.data ?? [];
+                if (raffleStore.errorMessage != null) {
+                  return Center(child: Text('Erro: ${raffleStore.errorMessage}'));
+                }
+
+                final raffles = raffleStore.openRaffles;
 
                 if (raffles.isEmpty) {
                   return const Center(child: Text('Nenhuma rifa encontrada.'));
@@ -59,11 +52,9 @@ class HomeScreen extends StatelessWidget {
                     return ListTile(
                       title: Text(raffle.titulo),
                       subtitle: Text(raffle.descricao),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => RaffleDetailsScreen(raffle: raffle),
-                        ),
+                      onTap: () => context.push(
+                        '/raffle/${raffle.id}',
+                        extra: raffle,
                       ),
                     );
                   },

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/auth_service.dart';
+import 'package:flutter_mobx/flutter_mobx.dart';
+import 'package:go_router/go_router.dart';
+import '../stores/auth_store.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -9,49 +11,65 @@ class RegisterScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextEditingController emailController = TextEditingController();
     final TextEditingController passwordController = TextEditingController();
-    final authService = Provider.of<AuthService>(context, listen: false);
+    final authStore = Provider.of<AuthStore>(context, listen: false);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Registrar')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: emailController,
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
-            TextField(
-              controller: passwordController,
-              decoration: const InputDecoration(labelText: 'Password'),
-              obscureText: true,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                await authService.createUserWithEmail(
-                  emailController.text,
-                  passwordController.text,
-                );
-                if (context.mounted) {
-                  Navigator.pop(context); // Go back to login or home
-                }
-              },
-              child: const Text('Registrar'),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.g_mobiledata), // Replace with a proper Google icon later
-              onPressed: () async {
-                await authService.signInWithGoogle();
-                 if (context.mounted) {
-                  Navigator.pop(context); // Go back to login or home
-                }
-              },
-              label: const Text('Entrar com Google'),
-            ),
-          ],
+        child: Observer(
+          builder: (_) {
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (authStore.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: Text(
+                      authStore.errorMessage!,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ),
+                TextField(
+                  controller: emailController,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                ),
+                TextField(
+                  controller: passwordController,
+                  decoration: const InputDecoration(labelText: 'Password'),
+                  obscureText: true,
+                ),
+                const SizedBox(height: 20),
+                if (authStore.isLoading)
+                  const CircularProgressIndicator()
+                else
+                  ElevatedButton(
+                    onPressed: () async {
+                      await authStore.registerWithEmail(
+                        emailController.text,
+                        passwordController.text,
+                      );
+                      if (context.mounted && authStore.isAuthenticated) {
+                        context.go('/');
+                      }
+                    },
+                    child: const Text('Registrar'),
+                  ),
+                const SizedBox(height: 20),
+                if (!authStore.isLoading)
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.g_mobiledata), // Replace with a proper Google icon later
+                    onPressed: () async {
+                      await authStore.signInWithGoogle();
+                      if (context.mounted && authStore.isAuthenticated) {
+                        context.go('/');
+                      }
+                    },
+                    label: const Text('Entrar com Google'),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
