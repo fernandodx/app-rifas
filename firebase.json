@@ -1,0 +1,28 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "app-rifas-b1230",
+          "appId": "1:617672642717:android:30d0d4c241754528ad0474",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "app-rifas-b1230",
+          "configurations": {
+            "android": "1:617672642717:android:30d0d4c241754528ad0474",
+            "web": "1:617672642717:web:27bb71b2876347e6ad0474"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "nam5",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
