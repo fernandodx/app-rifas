@@ -22,8 +22,8 @@ class AdminPanel extends StatelessWidget {
             children: [
               AddRaffleForm(),
               const SizedBox(height: 20),
-              Text('Validar Pagamentos', style: Theme.of(context).textTheme.titleLarge),
-              ValidatePayments(),
+              Text('Vendas Realizadas', style: Theme.of(context).textTheme.titleLarge),
+              ViewSales(),
               const SizedBox(height: 20),
                Text('Realizar Sorteio', style: Theme.of(context).textTheme.titleLarge),
               DrawWinner(),
@@ -42,12 +42,19 @@ class AddRaffleForm extends StatefulWidget {
   AddRaffleFormState createState() => AddRaffleFormState();
 }
 
+class _PrizeFormData {
+  TextEditingController descriptionController = TextEditingController();
+  String? imageBase64;
+}
+
 class AddRaffleFormState extends State<AddRaffleForm> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _slugController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _premiacaoController = TextEditingController();
+  final _regulamentoController = TextEditingController();
+  final _descricaoSorteioController = TextEditingController();
+  final _chavePixController = TextEditingController();
   final _cotaController = TextEditingController();
   final CurrencyTextInputFormatter _formatter = CurrencyTextInputFormatter.currency(
     locale: 'pt_BR',
@@ -55,10 +62,25 @@ class AddRaffleFormState extends State<AddRaffleForm> {
     decimalDigits: 2,
   );
 
-  String? _raffleImageBase64;
+  final List<_PrizeFormData> _prizes = [_PrizeFormData()];
   String? _pixImageBase64;
   String? _imageError;
   DateTime? _dataSorteio;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _slugController.dispose();
+    _descriptionController.dispose();
+    _regulamentoController.dispose();
+    _descricaoSorteioController.dispose();
+    _chavePixController.dispose();
+    _cotaController.dispose();
+    for (var p in _prizes) {
+      p.descriptionController.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,16 +104,105 @@ class AddRaffleFormState extends State<AddRaffleForm> {
           ),
           TextFormField(
             controller: _descriptionController,
-            decoration: const InputDecoration(labelText: 'Descrição'),
+            decoration: const InputDecoration(labelText: 'Descrição Curta'),
             validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
             maxLines: 3,
           ),
           TextFormField(
-            controller: _premiacaoController,
-            decoration: const InputDecoration(labelText: 'Premiação'),
+            controller: _regulamentoController,
+            decoration: const InputDecoration(labelText: 'Regulamento'),
+            maxLength: 4000,
+            maxLines: null,
+          ),
+          TextFormField(
+            controller: _descricaoSorteioController,
+            decoration: const InputDecoration(labelText: 'Descrição do Sorteio (Como será feito)'),
+            maxLines: 2,
             validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 20),
+          Text('Premiações', style: Theme.of(context).textTheme.titleMedium),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _prizes.length,
+            itemBuilder: (context, index) {
+              final prize = _prizes[index];
+              return Card(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('${index + 1}º Prêmio', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          if (index > 0)
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () {
+                                setState(() {
+                                  _prizes.removeAt(index);
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      TextFormField(
+                        controller: prize.descriptionController,
+                        decoration: const InputDecoration(labelText: 'Descrição do Prêmio'),
+                        validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.image),
+                              onPressed: () async {
+                                final image = await ImageHelper.pickAndCompressImage();
+                                if (image != null) {
+                                  setState(() {
+                                    prize.imageBase64 = image;
+                                  });
+                                }
+                              },
+                              label: const Text('Foto do Prêmio'),
+                            ),
+                          ),
+                          if (prize.imageBase64 != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 10.0),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.memory(
+                                  ImageHelper.decodeBase64Image(prize.imageBase64!),
+                                  width: 50,
+                                  height: 50,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              setState(() {
+                _prizes.add(_PrizeFormData());
+              });
+            },
+            label: const Text('Adicionar Prêmio'),
+          ),
+          const SizedBox(height: 20),
           InkWell(
             onTap: () async {
               final picked = await showDatePicker(
@@ -131,39 +242,12 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             },
           ),
           const SizedBox(height: 15),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.image),
-                  onPressed: () async {
-                    final image = await ImageHelper.pickAndCompressImage();
-                    if (image != null) {
-                      setState(() {
-                        _raffleImageBase64 = image;
-                        _imageError = null;
-                      });
-                    }
-                  },
-                  label: const Text('Foto do Prêmio'),
-                ),
-              ),
-              if (_raffleImageBase64 != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 10.0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(
-                      ImageHelper.decodeBase64Image(_raffleImageBase64!),
-                      width: 50,
-                      height: 50,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-            ],
+          TextFormField(
+            controller: _chavePixController,
+            decoration: const InputDecoration(labelText: 'Chave PIX'),
+            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 15),
           Row(
             children: [
               Expanded(
@@ -207,14 +291,26 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             child: ElevatedButton(
               onPressed: () {
                 bool hasImageError = false;
-                if (_raffleImageBase64 == null || _pixImageBase64 == null) {
+                
+                // Validate prizes images
+                for (var i = 0; i < _prizes.length; i++) {
+                  if (_prizes[i].imageBase64 == null) {
+                    setState(() {
+                      _imageError = 'Por favor, adicione a foto para o ${i + 1}º prêmio.';
+                    });
+                    hasImageError = true;
+                    break;
+                  }
+                }
+
+                if (!hasImageError && _pixImageBase64 == null) {
                   setState(() {
-                    _imageError = 'Por favor, adicione a foto do prêmio e o QR Code do PIX.';
+                    _imageError = 'Por favor, adicione o QR Code do PIX.';
                   });
                   hasImageError = true;
                 }
                 
-                if (_dataSorteio == null) {
+                if (!hasImageError && _dataSorteio == null) {
                   setState(() {
                     _imageError = 'A data do sorteio é obrigatória.';
                   });
@@ -222,27 +318,43 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                 }
 
                 if (_formKey.currentState!.validate() && !hasImageError) {
+                  List<Prize> parsedPrizes = [];
+                  for (var i = 0; i < _prizes.length; i++) {
+                    parsedPrizes.add(Prize(
+                      colocacao: i + 1,
+                      descricao: _prizes[i].descriptionController.text,
+                      fotoBase64: _prizes[i].imageBase64!,
+                    ));
+                  }
+
                   final raffle = Raffle(
                     id: '',
                     titulo: _titleController.text,
                     slug: _slugController.text,
                     descricao: _descriptionController.text,
-                    premiacao: _premiacaoController.text,
+                    regulamento: _regulamentoController.text,
+                    descricaoSorteio: _descricaoSorteioController.text,
+                    prizes: parsedPrizes,
                     dataSorteio: _dataSorteio!,
                     valorCota: _formatter.getUnformattedValue().toDouble(),
-                    fotoBase64: _raffleImageBase64!,
+                    fotoBase64: parsedPrizes.first.fotoBase64, // Usa a foto do 1o prêmio
                     pixBase64: _pixImageBase64!,
+                    chavePix: _chavePixController.text,
                   );
                   raffleStore.addRaffle(raffle);
                   
                   setState(() {
-                    _raffleImageBase64 = null;
+                    _prizes.clear();
+                    _prizes.add(_PrizeFormData());
                     _pixImageBase64 = null;
                     _dataSorteio = null;
+                    _imageError = null;
                   });
                   _formKey.currentState!.reset();
+                  _regulamentoController.clear();
+                  _descricaoSorteioController.clear();
+                  _chavePixController.clear();
                   _cotaController.clear();
-                  _premiacaoController.clear();
                   
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Rifa salva com sucesso!')),
@@ -265,8 +377,8 @@ class AddRaffleFormState extends State<AddRaffleForm> {
   }
 }
 
-class ValidatePayments extends StatelessWidget {
-  const ValidatePayments({super.key});
+class ViewSales extends StatelessWidget {
+  const ViewSales({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -284,20 +396,17 @@ class ValidatePayments extends StatelessWidget {
               builder: (context, ticketSnapshot) {
                 if (!ticketSnapshot.hasData) return Container();
 
-                final unpaidTickets = ticketSnapshot.data!.where((t) => !t.pago).toList();
+                final tickets = ticketSnapshot.data!;
 
-                if (unpaidTickets.isEmpty) return Container();
+                if (tickets.isEmpty) return Container();
 
                 return ExpansionTile(
-                  title: Text('${raffle.titulo} - Pagamentos Pendentes'),
-                  children: unpaidTickets.map((ticket) {
+                  title: Text('${raffle.titulo} - ${tickets.length} venda(s)'),
+                  children: tickets.map((ticket) {
                     return ListTile(
-                      title: Text(ticket.nome),
+                      title: Text('${ticket.nome} (${ticket.quantidade} cotas)'),
                       subtitle: Text('Whatsapp: ${ticket.whatsapp}'),
-                      trailing: ElevatedButton(
-                        onPressed: () => firebaseService.validatePayment(raffle.id, ticket.id),
-                        child: const Text('Validar'),
-                      ),
+                      trailing: const Icon(Icons.receipt),
                       onTap: () {
                         // Show proof of payment
                         showDialog(

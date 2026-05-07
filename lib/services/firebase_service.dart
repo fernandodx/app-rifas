@@ -39,7 +39,7 @@ class FirebaseService {
   }
 
   // Tickets
-  Future<void> purchaseTicket(String raffleId, Ticket ticket) {
+  Future<List<int>> purchaseTicket(String raffleId, Ticket ticket) {
     final raffleRef = _db.collection('raffles').doc(raffleId);
 
     return _db.runTransaction((transaction) async {
@@ -80,6 +80,8 @@ class FirebaseService {
       // Add the new ticket to the subcollection
       final newTicketRef = raffleRef.collection('tickets').doc();
       transaction.set(newTicketRef, newTicket.toFirestore());
+      
+      return newNumbers.toList();
     });
   }
   
@@ -136,26 +138,36 @@ class FirebaseService {
 
       final ticketsSnapshot = await raffleRef
           .collection('tickets')
-          .where('pago', isEqualTo: true)
           .get();
           
       if (ticketsSnapshot.docs.isEmpty) {
-        throw Exception("No paid tickets to draw from!");
+        throw Exception("Nenhum bilhete encontrado para o sorteio!");
       }
 
-      final paidTickets = ticketsSnapshot.docs
+      final allTickets = ticketsSnapshot.docs
           .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
           .toList();
       
-      final allNumbers = paidTickets.expand((ticket) => ticket.numeros).toList();
+      final allNumbers = allTickets.expand((ticket) => ticket.numeros).toList();
       final winningNumber = allNumbers[Random().nextInt(allNumbers.length)];
 
-      final winner = paidTickets.firstWhere((ticket) => ticket.numeros.contains(winningNumber));
+      final winner = allTickets.firstWhere((ticket) => ticket.numeros.contains(winningNumber));
+
+      String maskMiddle(String text, int keepFirst, int keepLast) {
+        if (text.length <= keepFirst + keepLast) return text;
+        final start = text.substring(0, keepFirst);
+        final end = text.substring(text.length - keepLast);
+        final masked = '*' * (text.length - keepFirst - keepLast);
+        return '$start$masked$end';
+      }
 
       transaction.update(raffleRef, {
         'status': 'fechada',
         'ganhador_nome': winner.nome,
         'numero_sorteado': winningNumber,
+        'ganhador_whatsapp': maskMiddle(winner.whatsapp, 4, 4),
+        'ganhador_endereco': maskMiddle(winner.endereco, 8, 8),
+        'ganhador_comprovante_base64': winner.comprovanteBase64,
       });
     });
   }
