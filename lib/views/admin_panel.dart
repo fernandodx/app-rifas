@@ -7,6 +7,7 @@ import '../utils/image_helper.dart';
 import '../stores/raffle_store.dart';
 import '../widgets/custom_app_bar.dart';
 import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
+import 'package:go_router/go_router.dart';
 
 class AdminPanel extends StatelessWidget {
   const AdminPanel({super.key});
@@ -448,7 +449,24 @@ class DrawWinner extends StatelessWidget {
             return ListTile(
               title: Text(raffle.titulo),
               trailing: ElevatedButton(
-                onPressed: () => firebaseService.drawWinner(raffle.id),
+                onPressed: () async {
+                  try {
+                    await firebaseService.drawWinner(raffle.id);
+                    final updatedRaffle = await firebaseService.getRaffleById(raffle.id);
+                    if (context.mounted && updatedRaffle != null) {
+                      context.push('/winner/${raffle.id}', extra: updatedRaffle);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Sorteio concluído!')),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Erro ao sortear: $e')),
+                      );
+                    }
+                  }
+                },
                 child: const Text('Sortear'),
               ),
             );

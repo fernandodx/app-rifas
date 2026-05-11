@@ -34,10 +34,15 @@ abstract class _RaffleStore with Store {
 
   @computed
   List<Raffle> get openRaffles {
-    final now = DateTime.now();
     return raffles.where((r) => 
-      r.status.toLowerCase() == 'aberta' && 
-      r.dataSorteio.isAfter(now)
+      r.status.toLowerCase() == 'aberta'
+    ).toList();
+  }
+
+  @computed
+  List<Raffle> get closedRaffles {
+    return raffles.where((r) => 
+      r.status.toLowerCase() == 'fechada'
     ).toList();
   }
 

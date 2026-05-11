@@ -9,6 +9,7 @@ import '../models/ticket.dart';
 import '../services/firebase_service.dart';
 import '../utils/image_helper.dart';
 import '../widgets/custom_app_bar.dart';
+import '../widgets/responsive_wrapper.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Raffle raffle;
@@ -20,18 +21,19 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
+  final _screenshotController = ScreenshotController();
+  final _phoneMask = MaskTextInputFormatter(mask: '(##) #####-####', filter: {"#": RegExp(r'[0-9]')});
   final _formKey = GlobalKey<FormState>();
+  
   final _nameController = TextEditingController();
   final _whatsappController = TextEditingController();
   final _addressController = TextEditingController();
   final _codigoVendedorController = TextEditingController();
-  final _phoneMask = MaskTextInputFormatter(mask: '(##) #####-####', filter: {"#": RegExp(r'[0-9]')});
-  final _screenshotController = ScreenshotController();
-  
-  int _quantity = 1;
-  String? _proofBase64;
+
   bool _isLoading = false;
   List<int>? _purchasedNumbers;
+  int _quantity = 1;
+  String? _proofBase64;
 
   Widget _buildSuccessView() {
     return SingleChildScrollView(
@@ -62,8 +64,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     runSpacing: 8,
                     alignment: WrapAlignment.center,
                     children: _purchasedNumbers!.map((number) => Chip(
-                      label: Text(number.toString().padLeft(3, '0'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      backgroundColor: Colors.amber.shade200,
+                      label: Text(
+                        number.toString().padLeft(3, '0'),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                      ),
+                      backgroundColor: Colors.deepPurple.shade900,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     )).toList(),
                   ),
                   if (widget.raffle.descricaoSorteio.isNotEmpty) ...[
@@ -112,187 +119,347 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final firebaseService = Provider.of<FirebaseService>(context, listen: false);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    if (_purchasedNumbers != null) {
+      return Scaffold(
+        appBar: const CustomAppBar(title: 'Sucesso!'),
+        body: _buildSuccessView(),
+      );
+    }
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Checkout'),
-      body: _purchasedNumbers != null
-          ? _buildSuccessView()
-          : _isLoading 
-              ? const Center(child: CircularProgressIndicator())
-              : Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Form(
-                    key: _formKey,
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          TextFormField(
-                            controller: _nameController,
-                            decoration: const InputDecoration(labelText: 'Nome'),
-                            validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
-                          ),
-                          TextFormField(
-                            controller: _whatsappController,
-                            decoration: const InputDecoration(labelText: 'WhatsApp'),
-                            inputFormatters: [_phoneMask],
-                            keyboardType: TextInputType.phone,
-                            validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
-                          ),
-                          TextFormField(
-                            controller: _addressController,
-                            decoration: const InputDecoration(labelText: 'Endereço'),
-                            validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
-                          ),
-                          TextFormField(
-                            controller: _codigoVendedorController,
-                            decoration: const InputDecoration(
-                              labelText: 'Código do Vendedor (Opcional)',
-                              hintText: 'Apenas números',
-                            ),
-                            keyboardType: TextInputType.number,
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove),
-                                onPressed: () => setState(() => _quantity = _quantity > 1 ? _quantity - 1 : 1),
+      appBar: const CustomAppBar(title: 'Finalizar Compra'),
+      body: ResponsiveWrapper(
+        child: _isLoading 
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSectionTitle(context, 'Dados do Comprador'),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nome Completo',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                      validator: (v) => v!.isEmpty ? 'Obrigatório' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _whatsappController,
+                      decoration: const InputDecoration(
+                        labelText: 'WhatsApp',
+                        prefixIcon: Icon(Icons.phone_iphone),
+                      ),
+                      inputFormatters: [_phoneMask],
+                      keyboardType: TextInputType.phone,
+                      validator: (v) => v!.isEmpty ? 'Obrigatório' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _addressController,
+                      decoration: const InputDecoration(
+                        labelText: 'Endereço de Entrega',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
+                      validator: (v) => v!.isEmpty ? 'Obrigatório' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _codigoVendedorController,
+                      decoration: const InputDecoration(
+                        labelText: 'Código do Vendedor (Opcional)',
+                        prefixIcon: Icon(Icons.badge_outlined),
+                      ),
+                      keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: 24),
+                    _buildProminentQuantityAndTotal(colorScheme),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle(context, 'Pagamento via PIX'),
+                    const SizedBox(height: 16),
+                    _buildPixCard(colorScheme),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle(context, 'Comprovante de Pagamento'),
+                    const SizedBox(height: 16),
+                    _buildProofSection(colorScheme),
+                    const SizedBox(height: 48),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Regulamento'),
+                              content: SingleChildScrollView(
+                                child: Text(widget.raffle.regulamento),
                               ),
-                              Text('$_quantity', style: const TextStyle(fontSize: 20)),
-                              IconButton(
-                                icon: const Icon(Icons.add),
-                                onPressed: () => setState(() => _quantity++),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Total: R\$ ${(_quantity * widget.raffle.valorCota).toStringAsFixed(2)}',
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
-                          ),
-                          const SizedBox(height: 24),
-                          Card(
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                children: [
-                                  Text('Pagamento via PIX', style: Theme.of(context).textTheme.titleLarge),
-                                  const SizedBox(height: 16),
-                                  if (widget.raffle.pixBase64.isNotEmpty)
-                                    Image.memory(
-                                      ImageHelper.decodeBase64Image(widget.raffle.pixBase64),
-                                      height: 200,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  const SizedBox(height: 16),
-                                  if (widget.raffle.chavePix.isNotEmpty)
-                                    SelectableText(
-                                      'Chave PIX: ${widget.raffle.chavePix}', 
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)
-                                    ),
-                                  const Divider(height: 32),
-                                  const Text('Após realizar o pagamento, envie o comprovante abaixo:', textAlign: TextAlign.center),
-                                  const SizedBox(height: 16),
-                                  if (_proofBase64 != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 16.0),
-                                      child: Image.memory(ImageHelper.decodeBase64Image(_proofBase64!), height: 150),
-                                    ),
-                                  ElevatedButton.icon(
-                                    icon: const Icon(Icons.upload_file),
-                                    onPressed: () async {
-                                      final image = await ImageHelper.pickAndCompressImage();
-                                      if (image != null) {
-                                        setState(() {
-                                          _proofBase64 = image;
-                                        });
-                                      }
-                                    },
-                                    label: const Text('Anexar Comprovante'),
-                                  ),
-                                ],
-                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Fechar'),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          if (widget.raffle.regulamento.isNotEmpty) ...[
-                            TextButton.icon(
-                              onPressed: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (context) => AlertDialog(
-                                    title: const Text('Regulamento'),
-                                    content: SingleChildScrollView(
-                                      child: Text(widget.raffle.regulamento),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        child: const Text('Fechar'),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.info_outline),
-                              label: const Text('Ver Regulamento', style: TextStyle(decoration: TextDecoration.underline)),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          ElevatedButton(
-                            onPressed: () async {
-                              if (_formKey.currentState!.validate() && _proofBase64 != null) {
-                                setState(() {
-                                  _isLoading = true;
-                                });
-                                try {
-                                  final ticket = Ticket(
-                                    id: '',
-                                    nome: _nameController.text,
-                                    whatsapp: _whatsappController.text,
-                                    endereco: _addressController.text,
-                                    quantidade: _quantity,
-                                    comprovanteBase64: _proofBase64!,
-                                    numeros: [], // Serão gerados no backend
-                                    codigoVendedor: _codigoVendedorController.text.trim(),
-                                  );
-                                  final numbers = await firebaseService.purchaseTicket(widget.raffle.id, ticket);
-                                  setState(() {
-                                    _purchasedNumbers = numbers;
-                                    _isLoading = false;
-                                  });
-                                } catch (e) {
-                                  setState(() {
-                                    _isLoading = false;
-                                  });
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Erro ao finalizar compra: $e')),
-                                    );
-                                  }
-                                }
-                              } else if (_proofBase64 == null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Por favor, anexe o comprovante.')),
-                                );
-                              }
-                            },
-                            child: const Text('Finalizar Compra'),
-                          ),
-                          const SizedBox(height: 20),
-                          TextButton.icon(
-                            onPressed: () => context.push('/ranking/${widget.raffle.id}', extra: widget.raffle),
-                            icon: const Icon(Icons.emoji_events, color: Colors.amber),
-                            label: const Text('Ver Ranking de Vendedores', style: TextStyle(color: Colors.amber)),
-                          ),
-                        ],
+                          );
+                        },
+                        icon: const Icon(Icons.description_outlined),
+                        label: const Text(
+                          'Ver Regulamento Completo',
+                          style: TextStyle(decoration: TextDecoration.underline),
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 48),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: () => _processPurchase(firebaseService),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: colorScheme.primary,
+                          foregroundColor: colorScheme.onPrimary,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: const Text('Confirmar', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () => context.push('/ranking/${widget.raffle.id}', extra: widget.raffle),
+                        icon: const Icon(Icons.emoji_events, color: Colors.amber),
+                        label: const Text('Ver Ranking de Vendedores', style: TextStyle(color: Colors.amber)),
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
+            ),
+      ),
+    );
+  }
+
+  Widget _buildProminentQuantityAndTotal(ColorScheme colorScheme) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colorScheme.primary.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Escolha a quantidade de cotas',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildRoundButton(Icons.remove, () => setState(() => _quantity = _quantity > 1 ? _quantity - 1 : 1)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  '$_quantity',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.primary,
+                      ),
+                ),
+              ),
+              _buildRoundButton(Icons.add, () => setState(() => _quantity++)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Divider(),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Valor Total:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(
+                'R\$ ${(_quantity * widget.raffle.valorCota).toStringAsFixed(2)}',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoundButton(IconData icon, VoidCallback onPressed) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: colorScheme.primary,
+      shape: const CircleBorder(),
+      child: IconButton(
+        icon: Icon(icon, color: colorScheme.onPrimary),
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return Text(
+      title.toUpperCase(),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.2,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    );
+  }
+
+  Widget _buildQuantitySelector(ColorScheme colorScheme) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.remove, size: 18),
+            onPressed: () => setState(() => _quantity = _quantity > 1 ? _quantity - 1 : 1),
+          ),
+          Text('$_quantity', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          IconButton(
+            icon: const Icon(Icons.add, size: 18),
+            onPressed: () => setState(() => _quantity++),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPixCard(ColorScheme colorScheme) {
+    return Card(
+      elevation: 0,
+      color: colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          children: [
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(
+                    ImageHelper.decodeBase64Image(widget.raffle.pixBase64),
+                    height: 200,
+                    fit: BoxFit.contain,
                   ),
                 ),
+              ),
+            const SizedBox(height: 16),
+            Text(
+              'Escaneie o QR Code ou copie a chave abaixo:',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colorScheme.onSecondaryContainer, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: colorScheme.onSecondaryContainer.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                widget.raffle.chavePix,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colorScheme.onSecondaryContainer,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+
+  Widget _buildProofSection(ColorScheme colorScheme) {
+    return Center(
+      child: Column(
+        children: [
+          if (_proofBase64 != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16.0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(
+                  ImageHelper.decodeBase64Image(_proofBase64!),
+                  height: 200,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final img = await ImageHelper.pickAndCompressImage();
+              if (img != null) setState(() => _proofBase64 = img);
+            },
+            icon: const Icon(Icons.camera_alt_outlined),
+            label: Text(_proofBase64 == null ? 'Anexar Comprovante' : 'Trocar Comprovante'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(200, 50),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _processPurchase(FirebaseService firebaseService) async {
+    if (_formKey.currentState!.validate() && _proofBase64 != null) {
+      setState(() => _isLoading = true);
+      try {
+        final ticket = Ticket(
+          id: '',
+          nome: _nameController.text,
+          whatsapp: _whatsappController.text,
+          endereco: _addressController.text,
+          quantidade: _quantity,
+          comprovanteBase64: _proofBase64!,
+          numeros: [],
+          codigoVendedor: _codigoVendedorController.text.trim(),
+        );
+        final numbers = await firebaseService.purchaseTicket(widget.raffle.id, ticket);
+        setState(() {
+          _purchasedNumbers = numbers;
+          _isLoading = false;
+        });
+      } catch (e) {
+        setState(() => _isLoading = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao finalizar compra: $e')),
+          );
+        }
+      }
+    } else if (_proofBase64 == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Por favor, anexe o comprovante.')),
+      );
+    }
   }
 }

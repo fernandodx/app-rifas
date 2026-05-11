@@ -47,6 +47,7 @@ class Raffle {
   final String? ganhadorWhatsapp;
   final String? ganhadorEndereco;
   final String? ganhadorComprovanteBase64;
+  final String? ganhadorCodigoVendedor;
 
   Raffle({
     required this.id,
@@ -67,6 +68,7 @@ class Raffle {
     this.ganhadorWhatsapp,
     this.ganhadorEndereco,
     this.ganhadorComprovanteBase64,
+    this.ganhadorCodigoVendedor,
   });
 
   factory Raffle.fromFirestore(DocumentSnapshot doc) {
@@ -104,6 +106,7 @@ class Raffle {
       ganhadorWhatsapp: data['ganhador_whatsapp'],
       ganhadorEndereco: data['ganhador_endereco'],
       ganhadorComprovanteBase64: data['ganhador_comprovante_base64'],
+      ganhadorCodigoVendedor: data['ganhador_codigo_vendedor'],
     );
   }
 
@@ -126,6 +129,7 @@ class Raffle {
       'ganhador_whatsapp': ganhadorWhatsapp,
       'ganhador_endereco': ganhadorEndereco,
       'ganhador_comprovante_base64': ganhadorComprovanteBase64,
+      'ganhador_codigo_vendedor': ganhadorCodigoVendedor,
     };
   }
 }

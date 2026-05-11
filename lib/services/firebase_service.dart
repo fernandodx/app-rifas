@@ -34,6 +34,22 @@ class FirebaseService {
     return _db.collection('raffles').add(raffle.toFirestore());
   }
 
+  Future<Raffle?> getRaffleById(String id) async {
+    final doc = await _db.collection('raffles').doc(id).get();
+    if (doc.exists) {
+      return Raffle.fromFirestore(doc);
+    }
+    return null;
+  }
+
+  Future<Raffle?> getRaffleBySlug(String slug) async {
+    final query = await _db.collection('raffles').where('slug', isEqualTo: slug).limit(1).get();
+    if (query.docs.isNotEmpty) {
+      return Raffle.fromFirestore(query.docs.first);
+    }
+    return null;
+  }
+
   Future<void> updateRaffle(Raffle raffle) {
     return _db.collection('raffles').doc(raffle.id).update(raffle.toFirestore());
   }
@@ -59,8 +75,14 @@ class FirebaseService {
       // Generate unique random numbers
       final random = Random();
       final newNumbers = <int>{};
+      const int maxNumbers = 10000; // Increased range to 10.000
+      
+      if (existingNumbers.length + ticket.quantidade > maxNumbers) {
+        throw Exception("Desculpe, não há números suficientes disponíveis para esta rifa.");
+      }
+
       while (newNumbers.length < ticket.quantidade) {
-        final number = random.nextInt(1000);
+        final number = random.nextInt(maxNumbers);
         if (!existingNumbers.contains(number)) {
           newNumbers.add(number);
         }
@@ -90,6 +112,18 @@ class FirebaseService {
         .collection('raffles')
         .doc(raffleId)
         .collection('tickets')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
+            .toList());
+  }
+
+  Stream<List<Ticket>> getTicketsBySeller(String raffleId, String sellerCode) {
+    return _db
+        .collection('raffles')
+        .doc(raffleId)
+        .collection('tickets')
+        .where('codigoVendedor', isEqualTo: sellerCode)
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
@@ -149,6 +183,9 @@ class FirebaseService {
           .toList();
       
       final allNumbers = allTickets.expand((ticket) => ticket.numeros).toList();
+      if (allNumbers.isEmpty) {
+        throw Exception("Nenhum número foi vendido para esta rifa!");
+      }
       final winningNumber = allNumbers[Random().nextInt(allNumbers.length)];
 
       final winner = allTickets.firstWhere((ticket) => ticket.numeros.contains(winningNumber));
@@ -165,9 +202,10 @@ class FirebaseService {
         'status': 'fechada',
         'ganhador_nome': winner.nome,
         'numero_sorteado': winningNumber,
-        'ganhador_whatsapp': maskMiddle(winner.whatsapp, 4, 4),
-        'ganhador_endereco': maskMiddle(winner.endereco, 8, 8),
+        'ganhador_whatsapp': winner.whatsapp,
+        'ganhador_endereco': winner.endereco,
         'ganhador_comprovante_base64': winner.comprovanteBase64,
+        'ganhador_codigo_vendedor': winner.codigoVendedor,
       });
     });
   }
