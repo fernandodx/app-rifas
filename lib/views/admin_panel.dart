@@ -23,10 +23,16 @@ class AdminPanel extends StatelessWidget {
             children: [
               AddRaffleForm(),
               const SizedBox(height: 20),
-              Text('Vendas Realizadas', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Vendas Realizadas',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               ViewSales(),
               const SizedBox(height: 20),
-               Text('Realizar Sorteio', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Realizar Sorteio',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               DrawWinner(),
             ],
           ),
@@ -57,11 +63,12 @@ class AddRaffleFormState extends State<AddRaffleForm> {
   final _descricaoSorteioController = TextEditingController();
   final _chavePixController = TextEditingController();
   final _cotaController = TextEditingController();
-  final CurrencyTextInputFormatter _formatter = CurrencyTextInputFormatter.currency(
-    locale: 'pt_BR',
-    symbol: 'R\$',
-    decimalDigits: 2,
-  );
+  final CurrencyTextInputFormatter _formatter =
+      CurrencyTextInputFormatter.currency(
+        locale: 'pt_BR',
+        symbol: 'R\$',
+        decimalDigits: 2,
+      );
 
   final List<_PrizeFormData> _prizes = [_PrizeFormData()];
   String? _pixImageBase64;
@@ -92,21 +99,27 @@ class AddRaffleFormState extends State<AddRaffleForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Adicionar Nova Rifa', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Adicionar Nova Rifa',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           TextFormField(
             controller: _titleController,
             decoration: const InputDecoration(labelText: 'Título'),
-            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
           TextFormField(
             controller: _slugController,
-            decoration: const InputDecoration(labelText: 'Slug'),
-            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+            decoration: const InputDecoration(labelText: 'Url-Amigavel'),
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
           TextFormField(
             controller: _descriptionController,
             decoration: const InputDecoration(labelText: 'Descrição Curta'),
-            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Campo obrigatório' : null,
             maxLines: 3,
           ),
           TextFormField(
@@ -117,9 +130,12 @@ class AddRaffleFormState extends State<AddRaffleForm> {
           ),
           TextFormField(
             controller: _descricaoSorteioController,
-            decoration: const InputDecoration(labelText: 'Descrição do Sorteio (Como será feito)'),
+            decoration: const InputDecoration(
+              labelText: 'Descrição do Sorteio (Como será feito)',
+            ),
             maxLines: 2,
-            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
           const SizedBox(height: 20),
           Text('Premiações', style: Theme.of(context).textTheme.titleMedium),
@@ -139,7 +155,10 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('${index + 1}º Prêmio', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            '${index + 1}º Prêmio',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           if (index > 0)
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.red),
@@ -153,8 +172,12 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                       ),
                       TextFormField(
                         controller: prize.descriptionController,
-                        decoration: const InputDecoration(labelText: 'Descrição do Prêmio'),
-                        validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Descrição do Prêmio',
+                        ),
+                        validator: (value) => value == null || value.isEmpty
+                            ? 'Campo obrigatório'
+                            : null,
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -163,7 +186,8 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                             child: ElevatedButton.icon(
                               icon: const Icon(Icons.image),
                               onPressed: () async {
-                                final image = await ImageHelper.pickAndCompressImage();
+                                final image =
+                                    await ImageHelper.pickAndCompressImage();
                                 if (image != null) {
                                   setState(() {
                                     prize.imageBase64 = image;
@@ -179,7 +203,9 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
                                 child: Image.memory(
-                                  ImageHelper.decodeBase64Image(prize.imageBase64!),
+                                  ImageHelper.decodeBase64Image(
+                                    prize.imageBase64!,
+                                  ),
                                   width: 50,
                                   height: 50,
                                   fit: BoxFit.cover,
@@ -238,7 +264,8 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             inputFormatters: [_formatter],
             validator: (value) {
               if (value == null || value.isEmpty) return 'Campo obrigatório';
-              if (_formatter.getUnformattedValue() <= 0) return 'Valor deve ser maior que zero';
+              if (_formatter.getUnformattedValue() <= 0)
+                return 'Valor deve ser maior que zero';
               return null;
             },
           ),
@@ -246,7 +273,8 @@ class AddRaffleFormState extends State<AddRaffleForm> {
           TextFormField(
             controller: _chavePixController,
             decoration: const InputDecoration(labelText: 'Chave PIX'),
-            validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
           const SizedBox(height: 15),
           Row(
@@ -284,7 +312,10 @@ class AddRaffleFormState extends State<AddRaffleForm> {
           if (_imageError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8.0),
-              child: Text(_imageError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              child: Text(
+                _imageError!,
+                style: const TextStyle(color: Colors.red, fontSize: 12),
+              ),
             ),
           const SizedBox(height: 20),
           SizedBox(
@@ -292,12 +323,13 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             child: ElevatedButton(
               onPressed: () {
                 bool hasImageError = false;
-                
+
                 // Validate prizes images
                 for (var i = 0; i < _prizes.length; i++) {
                   if (_prizes[i].imageBase64 == null) {
                     setState(() {
-                      _imageError = 'Por favor, adicione a foto para o ${i + 1}º prêmio.';
+                      _imageError =
+                          'Por favor, adicione a foto para o ${i + 1}º prêmio.';
                     });
                     hasImageError = true;
                     break;
@@ -310,7 +342,7 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                   });
                   hasImageError = true;
                 }
-                
+
                 if (!hasImageError && _dataSorteio == null) {
                   setState(() {
                     _imageError = 'A data do sorteio é obrigatória.';
@@ -321,11 +353,13 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                 if (_formKey.currentState!.validate() && !hasImageError) {
                   List<Prize> parsedPrizes = [];
                   for (var i = 0; i < _prizes.length; i++) {
-                    parsedPrizes.add(Prize(
-                      colocacao: i + 1,
-                      descricao: _prizes[i].descriptionController.text,
-                      fotoBase64: _prizes[i].imageBase64!,
-                    ));
+                    parsedPrizes.add(
+                      Prize(
+                        colocacao: i + 1,
+                        descricao: _prizes[i].descriptionController.text,
+                        fotoBase64: _prizes[i].imageBase64!,
+                      ),
+                    );
                   }
 
                   final raffle = Raffle(
@@ -338,12 +372,14 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                     prizes: parsedPrizes,
                     dataSorteio: _dataSorteio!,
                     valorCota: _formatter.getUnformattedValue().toDouble(),
-                    fotoBase64: parsedPrizes.first.fotoBase64, // Usa a foto do 1o prêmio
+                    fotoBase64: parsedPrizes
+                        .first
+                        .fotoBase64, // Usa a foto do 1o prêmio
                     pixBase64: _pixImageBase64!,
                     chavePix: _chavePixController.text,
                   );
                   raffleStore.addRaffle(raffle);
-                  
+
                   setState(() {
                     _prizes.clear();
                     _prizes.add(_PrizeFormData());
@@ -356,13 +392,17 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                   _descricaoSorteioController.clear();
                   _chavePixController.clear();
                   _cotaController.clear();
-                  
+
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Rifa salva com sucesso!')),
                   );
                 } else if (!hasImageError) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Por favor, corrija os erros no formulário.')),
+                    const SnackBar(
+                      content: Text(
+                        'Por favor, corrija os erros no formulário.',
+                      ),
+                    ),
                   );
                 }
               },
@@ -405,7 +445,9 @@ class ViewSales extends StatelessWidget {
                   title: Text('${raffle.titulo} - ${tickets.length} venda(s)'),
                   children: tickets.map((ticket) {
                     return ListTile(
-                      title: Text('${ticket.nome} (${ticket.quantidade} cotas)'),
+                      title: Text(
+                        '${ticket.nome} (${ticket.quantidade} cotas)',
+                      ),
                       subtitle: Text('Whatsapp: ${ticket.whatsapp}'),
                       trailing: const Icon(Icons.receipt),
                       onTap: () {
@@ -414,7 +456,9 @@ class ViewSales extends StatelessWidget {
                           context: context,
                           builder: (_) => AlertDialog(
                             content: Image.memory(
-                              ImageHelper.decodeBase64Image(ticket.comprovanteBase64),
+                              ImageHelper.decodeBase64Image(
+                                ticket.comprovanteBase64,
+                              ),
                             ),
                           ),
                         );
@@ -431,7 +475,6 @@ class ViewSales extends StatelessWidget {
   }
 }
 
-
 class DrawWinner extends StatelessWidget {
   const DrawWinner({super.key});
 
@@ -445,16 +488,23 @@ class DrawWinner extends StatelessWidget {
         if (!snapshot.hasData) return const CircularProgressIndicator();
 
         return Column(
-          children: snapshot.data!.where((r) => r.status == 'aberta').map((raffle) {
+          children: snapshot.data!.where((r) => r.status == 'aberta').map((
+            raffle,
+          ) {
             return ListTile(
               title: Text(raffle.titulo),
               trailing: ElevatedButton(
                 onPressed: () async {
                   try {
                     await firebaseService.drawWinner(raffle.id);
-                    final updatedRaffle = await firebaseService.getRaffleById(raffle.id);
+                    final updatedRaffle = await firebaseService.getRaffleById(
+                      raffle.id,
+                    );
                     if (context.mounted && updatedRaffle != null) {
-                      context.push('/winner/${raffle.id}', extra: updatedRaffle);
+                      context.push(
+                        '/winner/${raffle.id}',
+                        extra: updatedRaffle,
+                      );
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Sorteio concluído!')),
                       );

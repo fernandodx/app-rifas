@@ -14,7 +14,13 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     final authStore = Provider.of<AuthStore>(context);
 
     return AppBar(
-      title: Text(title),
+      title: Row(
+        children: [
+          Image.asset('assets/images/logo.png', height: 40),
+          const SizedBox(width: 12),
+          Text(title),
+        ],
+      ),
       actions: [
         Observer(
           builder: (_) {

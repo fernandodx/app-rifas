@@ -19,7 +19,7 @@ class HomeScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Descubra sua Sorte'),
+      appBar: const CustomAppBar(title: 'Encontre Rifas para ajudar!'),
       body: ResponsiveWrapper(
         child: Observer(
           builder: (_) {
@@ -39,13 +39,17 @@ class HomeScreen extends StatelessWidget {
                       hintText: 'Buscar rifas...',
                       leading: const Icon(Icons.search),
                       elevation: WidgetStateProperty.all(0),
-                      backgroundColor: WidgetStateProperty.all(colorScheme.surfaceContainerHighest.withOpacity(0.5)),
+                      backgroundColor: WidgetStateProperty.all(
+                        colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                      ),
                       // onChanged: (value) => ...
                     ),
                   ),
                 ),
                 if (openRaffles.isNotEmpty) ...[
-                  const SliverToBoxAdapter(child: ListHeader(title: 'Rifas Abertas')),
+                  const SliverToBoxAdapter(
+                    child: ListHeader(title: 'Rifas Abertas'),
+                  ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverList(
@@ -60,14 +64,19 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
                 if (authStore.isAdmin && closedRaffles.isNotEmpty) ...[
-                  const SliverToBoxAdapter(child: ListHeader(title: 'Sorteios Realizados')),
+                  const SliverToBoxAdapter(
+                    child: ListHeader(title: 'Sorteios Realizados'),
+                  ),
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, index) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: RaffleCard(raffle: closedRaffles[index], isAdmin: true),
+                          child: RaffleCard(
+                            raffle: closedRaffles[index],
+                            isAdmin: true,
+                          ),
                         ),
                         childCount: closedRaffles.length,
                       ),
@@ -95,9 +104,9 @@ class ListHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }
@@ -115,7 +124,9 @@ class RaffleCard extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: isClosed ? colorScheme.surfaceContainerLow : colorScheme.surfaceContainerHighest.withOpacity(0.3),
+      color: isClosed
+          ? colorScheme.surfaceContainerLow
+          : colorScheme.surfaceContainerHighest.withOpacity(0.3),
       child: InkWell(
         onTap: () => context.push(
           isClosed ? '/winner/${raffle.id}' : '/raffle/${raffle.id}',
@@ -138,14 +149,21 @@ class RaffleCard extends StatelessWidget {
                       top: 12,
                       right: 12,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: colorScheme.secondaryContainer,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.emoji_events, size: 16, color: colorScheme.onSecondaryContainer),
+                            Icon(
+                              Icons.emoji_events,
+                              size: 16,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               'Encerrada',
@@ -171,14 +189,16 @@ class RaffleCard extends StatelessWidget {
                       children: [
                         Text(
                           raffle.titulo,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          isClosed ? 'Veja quem foi o grande vencedor!' : raffle.descricao,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                          isClosed
+                              ? 'Veja quem foi o grande vencedor!'
+                              : raffle.descricao,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -188,10 +208,15 @@ class RaffleCard extends StatelessWidget {
                   if (isAdmin)
                     IconButton.filledTonal(
                       icon: const Icon(Icons.leaderboard),
-                      onPressed: () => context.push('/ranking/${raffle.id}', extra: raffle),
+                      onPressed: () =>
+                          context.push('/ranking/${raffle.id}', extra: raffle),
                     )
                   else if (!isClosed)
-                    Icon(Icons.arrow_forward_ios, size: 16, color: colorScheme.primary),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                 ],
               ),
             ),

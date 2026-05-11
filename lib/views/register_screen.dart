@@ -19,17 +19,26 @@ class RegisterScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Observer(
           builder: (_) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (authStore.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                    child: Text(
-                      authStore.errorMessage!,
-                      style: const TextStyle(color: Colors.red),
-                    ),
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 40),
+                  Image.asset('assets/images/logo.png', height: 100),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Criar Nova Conta',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                   ),
+                  const SizedBox(height: 32),
+                  if (authStore.errorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: Text(
+                        authStore.errorMessage!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    ),
                 TextField(
                   controller: emailController,
                   decoration: const InputDecoration(labelText: 'Email'),
@@ -68,8 +77,9 @@ class RegisterScreen extends StatelessWidget {
                     label: const Text('Entrar com Google'),
                   ),
               ],
-            );
-          },
+            ),
+          );
+        },
         ),
       ),
     );
