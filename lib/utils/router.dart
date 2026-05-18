@@ -12,6 +12,7 @@ import '../views/raffle_details_screen.dart';
 import '../views/checkout_screen.dart';
 import '../views/profile_screen.dart';
 import '../views/ranking_screen.dart';
+import '../views/promoter_config_screen.dart';
 import '../views/winner_view.dart';
 
 final GoRouter appRouter = GoRouter(
@@ -61,6 +62,22 @@ final GoRouter appRouter = GoRouter(
         return RaffleLoader(
           idOrSlug: idOrSlug,
           builder: (raffle) => RaffleDetailsScreen(raffle: raffle),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/admin/promoters/:idOrSlug',
+      builder: (BuildContext context, GoRouterState state) {
+        final authStore = Provider.of<AuthStore>(context, listen: false);
+        if (!authStore.isAdmin) return const HomeScreen();
+        
+        final idOrSlug = state.pathParameters['idOrSlug']!;
+        final raffle = state.extra as Raffle?;
+        if (raffle != null) return PromoterConfigScreen(initialRaffle: raffle);
+
+        return RaffleLoader(
+          idOrSlug: idOrSlug,
+          builder: (raffle) => PromoterConfigScreen(initialRaffle: raffle),
         );
       },
     ),

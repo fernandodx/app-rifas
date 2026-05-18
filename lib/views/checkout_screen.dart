@@ -172,7 +172,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildSectionTitle(context, 'Dados do Comprador'),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       TextFormField(
                         controller: _nameController,
                         decoration: const InputDecoration(
@@ -181,7 +181,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                         validator: (v) => v!.isEmpty ? 'Obrigatório' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       TextFormField(
                         controller: _whatsappController,
                         decoration: const InputDecoration(
@@ -192,7 +192,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         keyboardType: TextInputType.phone,
                         validator: (v) => v!.isEmpty ? 'Obrigatório' : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       TextFormField(
                         controller: _addressController,
                         decoration: const InputDecoration(
@@ -209,14 +209,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             labelText: 'Promotor (Opcional)',
                             prefixIcon: Icon(Icons.badge_outlined),
                           ),
-                          value: _codigoVendedorController.text,
+                          value: _codigoVendedorController.text.isEmpty ? null : _codigoVendedorController.text,
                           items: [
-                            const DropdownMenuItem(
-                              value: '',
+                            const DropdownMenuItem<String>(
+                              value: null,
                               child: Text('Nenhum'),
                             ),
                             ...widget.raffle.promotores!.map((p) {
-                              return DropdownMenuItem(
+                              return DropdownMenuItem<String>(
                                 value: p.id,
                                 child: Text(p.nome),
                               );

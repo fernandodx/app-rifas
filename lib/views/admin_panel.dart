@@ -232,12 +232,14 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             validator: (value) =>
                 value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _slugController,
             decoration: const InputDecoration(labelText: 'Url-Amigavel'),
             validator: (value) =>
                 value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _descriptionController,
             decoration: const InputDecoration(labelText: 'Descrição Curta'),
@@ -245,12 +247,14 @@ class AddRaffleFormState extends State<AddRaffleForm> {
                 value == null || value.isEmpty ? 'Campo obrigatório' : null,
             maxLines: 3,
           ),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _regulamentoController,
             decoration: const InputDecoration(labelText: 'Regulamento'),
             maxLength: 4000,
             maxLines: null,
           ),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _descricaoSorteioController,
             decoration: const InputDecoration(
@@ -411,7 +415,7 @@ class AddRaffleFormState extends State<AddRaffleForm> {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _cotaController,
             decoration: const InputDecoration(labelText: 'Valor da Cota'),
@@ -419,12 +423,13 @@ class AddRaffleFormState extends State<AddRaffleForm> {
             inputFormatters: [_formatter],
             validator: (value) {
               if (value == null || value.isEmpty) return 'Campo obrigatório';
-              if (_formatter.getUnformattedValue() <= 0)
+              if (_formatter.getUnformattedValue() <= 0) {
                 return 'Valor deve ser maior que zero';
+              }
               return null;
             },
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 16),
           TextFormField(
             controller: _chavePixController,
             decoration: const InputDecoration(labelText: 'Chave PIX'),
@@ -656,47 +661,156 @@ class DrawWinner extends StatelessWidget {
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const CircularProgressIndicator();
 
-        return Column(
-          children: snapshot.data!.where((r) => r.status == 'aberta').map((
-            raffle,
-          ) {
-            return ListTile(
-              title: Text(raffle.titulo),
-              trailing: ElevatedButton(
-                onPressed: () async {
-                  final didFinish = await showDialog<bool>(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (_) => const CountdownDialog(),
-                  );
-                  if (didFinish != true) return;
+        final raffles = snapshot.data!;
+        final openRaffles = raffles.where((r) => r.status == 'aberta').toList();
+        final closedRaffles = raffles.where((r) => r.status == 'fechada').toList();
+        
+        if (raffles.isEmpty) {
+          return const Center(child: Text('Nenhuma rifa encontrada.'));
+        }
 
-                  try {
-                    await firebaseService.drawWinner(raffle.id);
-                    final updatedRaffle = await firebaseService.getRaffleById(
-                      raffle.id,
-                    );
-                    if (context.mounted && updatedRaffle != null) {
-                      context.push(
-                        '/winner/${raffle.id}',
-                        extra: updatedRaffle,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Sorteio concluído!')),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Erro ao sortear: $e')),
-                      );
-                    }
-                  }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (openRaffles.isNotEmpty) ...[
+              Text('Rifas Abertas (Para Sortear)', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: openRaffles.length,
+                itemBuilder: (context, index) {
+                  final raffle = openRaffles[index];
+                  return Card(
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              Icons.card_giftcard,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              raffle.titulo,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(100, 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            onPressed: () async {
+                              final router = GoRouter.of(context);
+                              final messenger = ScaffoldMessenger.of(context);
+
+                              final didFinish = await showDialog<bool>(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (_) => const CountdownDialog(),
+                              );
+                              if (didFinish != true) return;
+
+                              try {
+                                await firebaseService.drawWinner(raffle.id);
+                                final updatedRaffle = await firebaseService.getRaffleById(
+                                  raffle.id,
+                                );
+                                if (updatedRaffle != null) {
+                                  router.push(
+                                    '/winner/${raffle.id}',
+                                    extra: updatedRaffle,
+                                  );
+                                  messenger.showSnackBar(
+                                    const SnackBar(content: Text('Sorteio concluído!')),
+                                  );
+                                }
+                              } catch (e) {
+                                messenger.showSnackBar(
+                                  SnackBar(content: Text('Erro ao sortear: $e')),
+                                );
+                              }
+                            },
+                            child: const Text('Sortear'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 },
-                child: const Text('Sortear'),
               ),
-            );
-          }).toList(),
+              const SizedBox(height: 32),
+            ],
+            
+            if (closedRaffles.isNotEmpty) ...[
+              Text('Sorteios Realizados', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: closedRaffles.length,
+                itemBuilder: (context, index) {
+                  final raffle = closedRaffles[index];
+                  return Card(
+                    elevation: 0,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              Icons.emoji_events,
+                              color: Theme.of(context).colorScheme.secondary,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              raffle.titulo,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(100, 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            onPressed: () {
+                              context.push('/winner/${raffle.id}', extra: raffle);
+                            },
+                            child: const Text('Ver Ganhador'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
         );
       },
     );
@@ -754,143 +868,8 @@ class _CountdownDialogState extends State<CountdownDialog> {
   }
 }
 
-class ManagePromoters extends StatefulWidget {
+class ManagePromoters extends StatelessWidget {
   const ManagePromoters({super.key});
-
-  @override
-  State<ManagePromoters> createState() => _ManagePromotersState();
-}
-
-class _ManagePromotersState extends State<ManagePromoters> {
-  Raffle? _selectedRaffle;
-  final _nameController = TextEditingController();
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  String _generateCode() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    final random = dart_math.Random();
-    return String.fromCharCodes(
-      Iterable.generate(
-        6,
-        (_) => chars.codeUnitAt(random.nextInt(chars.length)),
-      ),
-    );
-  }
-
-  void _addPromoter(FirebaseService firebaseService) async {
-    if (_selectedRaffle == null || _nameController.text.isEmpty) return;
-
-    final currentPromoters = _selectedRaffle!.promotores ?? [];
-
-    String newCode;
-    do {
-      newCode = _generateCode();
-    } while (currentPromoters.any((p) => p.id == newCode));
-
-    final newPromoter = Promoter(
-      id: newCode,
-      nome: _nameController.text.trim(),
-    );
-
-    // Check if code already exists
-    if (currentPromoters.any((p) => p.id == newPromoter.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Código de promotor já existe nesta rifa.'),
-        ),
-      );
-      return;
-    }
-
-    final updatedPromoters = List<Promoter>.from(currentPromoters)
-      ..add(newPromoter);
-
-    final updatedRaffle = Raffle(
-      id: _selectedRaffle!.id,
-      slug: _selectedRaffle!.slug,
-      titulo: _selectedRaffle!.titulo,
-      descricao: _selectedRaffle!.descricao,
-      valorCota: _selectedRaffle!.valorCota,
-      fotoBase64: _selectedRaffle!.fotoBase64,
-      logoBase64: _selectedRaffle!.logoBase64,
-      pixBase64: _selectedRaffle!.pixBase64,
-      chavePix: _selectedRaffle!.chavePix,
-      prizes: _selectedRaffle!.prizes,
-      regulamento: _selectedRaffle!.regulamento,
-      descricaoSorteio: _selectedRaffle!.descricaoSorteio,
-      dataSorteio: _selectedRaffle!.dataSorteio,
-      status: _selectedRaffle!.status,
-      ganhadores: _selectedRaffle!.ganhadores,
-      promotores: updatedPromoters,
-    );
-
-    try {
-      await firebaseService.updateRaffle(updatedRaffle);
-      setState(() {
-        _selectedRaffle = updatedRaffle;
-        _nameController.clear();
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Promotor adicionado com sucesso!')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao adicionar promotor: $e')),
-        );
-      }
-    }
-  }
-
-  void _removePromoter(
-    FirebaseService firebaseService,
-    Promoter promoter,
-  ) async {
-    if (_selectedRaffle == null) return;
-
-    final updatedPromoters = (_selectedRaffle!.promotores ?? [])
-        .where((p) => p.id != promoter.id)
-        .toList();
-
-    final updatedRaffle = Raffle(
-      id: _selectedRaffle!.id,
-      slug: _selectedRaffle!.slug,
-      titulo: _selectedRaffle!.titulo,
-      descricao: _selectedRaffle!.descricao,
-      valorCota: _selectedRaffle!.valorCota,
-      fotoBase64: _selectedRaffle!.fotoBase64,
-      logoBase64: _selectedRaffle!.logoBase64,
-      pixBase64: _selectedRaffle!.pixBase64,
-      chavePix: _selectedRaffle!.chavePix,
-      prizes: _selectedRaffle!.prizes,
-      regulamento: _selectedRaffle!.regulamento,
-      descricaoSorteio: _selectedRaffle!.descricaoSorteio,
-      dataSorteio: _selectedRaffle!.dataSorteio,
-      status: _selectedRaffle!.status,
-      ganhadores: _selectedRaffle!.ganhadores,
-      promotores: updatedPromoters,
-    );
-
-    try {
-      await firebaseService.updateRaffle(updatedRaffle);
-      setState(() {
-        _selectedRaffle = updatedRaffle;
-      });
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Erro ao remover promotor: $e')));
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -899,100 +878,53 @@ class _ManagePromotersState extends State<ManagePromoters> {
     return StreamBuilder<List<Raffle>>(
       stream: firebaseService.getRaffles(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return const CircularProgressIndicator();
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
 
         final raffles = snapshot.data!
             .where((r) => r.status == 'aberta')
             .toList();
 
-        if (_selectedRaffle != null) {
-          try {
-            _selectedRaffle = raffles.firstWhere(
-              (r) => r.id == _selectedRaffle!.id,
-            );
-          } catch (_) {
-            _selectedRaffle = null;
-          }
+        if (raffles.isEmpty) {
+          return const Center(child: Text('Nenhuma rifa aberta no momento.'));
         }
 
-        return Card(
-          elevation: 0,
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DropdownButtonFormField<Raffle>(
-                  decoration: const InputDecoration(
-                    labelText: 'Selecione a Rifa',
+        return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: raffles.length,
+          itemBuilder: (context, index) {
+            final raffle = raffles[index];
+            final promoterCount = raffle.promotores?.length ?? 0;
+            return Card(
+              elevation: 0,
+              margin: const EdgeInsets.only(bottom: 8),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+              child: ListTile(
+                leading: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  value: _selectedRaffle,
-                  items: raffles.map((r) {
-                    return DropdownMenuItem(value: r, child: Text(r.titulo));
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedRaffle = value;
-                    });
-                  },
+                  child: Icon(
+                    Icons.storefront,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
-                if (_selectedRaffle != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    'Adicionar Promotor',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _nameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Nome do Promotor',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () => _addPromoter(firebaseService),
-                        child: const Text('Adicionar'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Promotores Cadastrados',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (_selectedRaffle!.promotores == null ||
-                      _selectedRaffle!.promotores!.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8.0),
-                      child: Text('Nenhum promotor cadastrado.'),
-                    )
-                  else
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _selectedRaffle!.promotores!.length,
-                      itemBuilder: (context, index) {
-                        final promoter = _selectedRaffle!.promotores![index];
-                        return ListTile(
-                          title: Text(promoter.nome),
-                          subtitle: Text('Código: ${promoter.id}'),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () =>
-                                _removePromoter(firebaseService, promoter),
-                          ),
-                        );
-                      },
-                    ),
-                ],
-              ],
-            ),
-          ),
+                title: Text(
+                  raffle.titulo,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text('$promoterCount promotor(es) cadastrado(s)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  context.push('/admin/promoters/${raffle.id}', extra: raffle);
+                },
+              ),
+            );
+          },
         );
       },
     );

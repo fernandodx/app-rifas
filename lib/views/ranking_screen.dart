@@ -40,6 +40,14 @@ class RankingScreen extends StatelessWidget {
                 final qtdeVendida = entry.value;
                 final isTop3 = index < 3;
 
+                String sellerName = 'Desconhecido';
+                if (raffle.promotores != null) {
+                  try {
+                    final promoter = raffle.promotores!.firstWhere((p) => p.id == sellerCode);
+                    sellerName = promoter.nome;
+                  } catch (_) {}
+                }
+
                 return Card(
                   elevation: 0,
                   color: isTop3 ? colorScheme.primaryContainer.withAlpha(80) : colorScheme.surfaceContainerLow,
@@ -51,12 +59,12 @@ class RankingScreen extends StatelessWidget {
                       child: Text('${index + 1}º'),
                     ),
                     title: Text(
-                      'Código: $sellerCode',
+                      '$sellerName (Cód: $sellerCode)',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text('$qtdeVendida cotas vendidas'),
                     trailing: IconButton.filledTonal(
-                      onPressed: () => _showSellerSales(context, firebaseService, sellerCode),
+                      onPressed: () => _showSellerSales(context, firebaseService, sellerCode, sellerName),
                       icon: const Icon(Icons.list_alt, size: 20),
                     ),
                   ),
@@ -78,7 +86,7 @@ class RankingScreen extends StatelessWidget {
     }
   }
 
-  void _showSellerSales(BuildContext context, FirebaseService firebaseService, String sellerCode) {
+  void _showSellerSales(BuildContext context, FirebaseService firebaseService, String sellerCode, String sellerName) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -105,7 +113,7 @@ class RankingScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     Text(
-                      'Vendas - $sellerCode',
+                      'Vendas - $sellerName',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const Spacer(),

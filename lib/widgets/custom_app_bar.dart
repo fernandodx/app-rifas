@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../stores/auth_store.dart';
+import '../stores/theme_store.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -14,18 +15,28 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     final authStore = Provider.of<AuthStore>(context);
 
     return AppBar(
-      title: Row(
-        children: [
-          Image.asset('assets/images/logo.png', height: 40),
-          const SizedBox(width: 12),
-          Text(title),
-        ],
-      ),
+      title: Image.asset('assets/images/logo.png', height: 40),
       actions: [
+        Consumer<ThemeStore>(
+          builder: (context, themeStore, child) {
+            IconData themeIcon = Icons.brightness_auto;
+            if (themeStore.themeMode == ThemeMode.light) {
+              themeIcon = Icons.light_mode;
+            } else if (themeStore.themeMode == ThemeMode.dark) {
+              themeIcon = Icons.dark_mode;
+            }
+            return IconButton(
+              icon: Icon(themeIcon),
+              tooltip: 'Alternar Tema',
+              onPressed: themeStore.toggleTheme,
+            );
+          },
+        ),
         Observer(
           builder: (_) {
             if (authStore.isAuthenticated) {
               return Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   if (authStore.isAdmin)
                     IconButton(
@@ -33,17 +44,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                       tooltip: 'Painel Admin',
                       onPressed: () => context.push('/admin'),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Center(
-                      child: Text(
-                        authStore.appUser?.nome.isNotEmpty == true 
-                            ? authStore.appUser!.nome 
-                            : authStore.appUser?.email ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
                   IconButton(
                     icon: const Icon(Icons.person),
                     tooltip: 'Perfil',
@@ -61,8 +61,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               );
             } else {
               return TextButton.icon(
-                icon: const Icon(Icons.login, color: Colors.white),
-                label: const Text('Entrar', style: TextStyle(color: Colors.white)),
+                icon: const Icon(Icons.login),
+                label: const Text('Entrar'),
                 onPressed: () => context.push('/login'),
               );
             }

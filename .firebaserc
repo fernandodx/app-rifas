@@ -1,5 +1,7 @@
 {
-  "projects": {},
+  "projects": {
+    "default": "app-rifas-b1230"
+  },
   "targets": {},
   "etags": {}
 }

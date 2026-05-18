@@ -65,7 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: const InputDecoration(labelText: 'Nome Completo'),
                 validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _telefoneController,
                 decoration: const InputDecoration(labelText: 'Telefone / WhatsApp'),
