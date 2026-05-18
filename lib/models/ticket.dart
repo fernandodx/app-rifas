@@ -7,7 +7,7 @@ class Ticket {
   final String comprovanteBase64;
   final bool pago;
   final List<int> numeros;
-  final String? codigoVendedor;
+  final String? codigoPromotor;
 
   Ticket({
     required this.id,
@@ -18,7 +18,7 @@ class Ticket {
     required this.comprovanteBase64,
     this.pago = false,
     required this.numeros,
-    this.codigoVendedor,
+    this.codigoPromotor,
   });
 
  factory Ticket.fromFirestore(Map<String, dynamic> data, String id) {
@@ -31,7 +31,7 @@ class Ticket {
       comprovanteBase64: data['comprovante_base64'] ?? '',
       pago: data['pago'] ?? false,
       numeros: List<int>.from(data['numeros'] ?? []),
-      codigoVendedor: data['codigoVendedor'],
+      codigoPromotor: data['codigoVendedor'],
     );
   }
 
@@ -45,7 +45,7 @@ class Ticket {
       'comprovante_base64': comprovanteBase64,
       'pago': pago,
       'numeros': numeros,
-      if (codigoVendedor != null && codigoVendedor!.isNotEmpty) 'codigoVendedor': codigoVendedor,
+      if (codigoPromotor != null && codigoPromotor!.isNotEmpty) 'codigoVendedor': codigoPromotor,
     };
   }
 }

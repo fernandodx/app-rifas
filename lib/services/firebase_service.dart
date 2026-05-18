@@ -26,8 +26,13 @@ class FirebaseService {
 
   // Rifas
   Stream<List<Raffle>> getRaffles() {
-    return _db.collection('raffles').snapshots().map((snapshot) =>
-        snapshot.docs.map((doc) => Raffle.fromFirestore(doc)).toList());
+    return _db
+        .collection('raffles')
+        .snapshots()
+        .map(
+          (snapshot) =>
+              snapshot.docs.map((doc) => Raffle.fromFirestore(doc)).toList(),
+        );
   }
 
   Future<void> addRaffle(Raffle raffle) {
@@ -43,7 +48,11 @@ class FirebaseService {
   }
 
   Future<Raffle?> getRaffleBySlug(String slug) async {
-    final query = await _db.collection('raffles').where('slug', isEqualTo: slug).limit(1).get();
+    final query = await _db
+        .collection('raffles')
+        .where('slug', isEqualTo: slug)
+        .limit(1)
+        .get();
     if (query.docs.isNotEmpty) {
       return Raffle.fromFirestore(query.docs.first);
     }
@@ -51,7 +60,10 @@ class FirebaseService {
   }
 
   Future<void> updateRaffle(Raffle raffle) {
-    return _db.collection('raffles').doc(raffle.id).update(raffle.toFirestore());
+    return _db
+        .collection('raffles')
+        .doc(raffle.id)
+        .update(raffle.toFirestore());
   }
 
   // Tickets
@@ -65,8 +77,7 @@ class FirebaseService {
       }
 
       // Get all ticket numbers for this raffle
-      final ticketsSnapshot =
-          await raffleRef.collection('tickets').get();
+      final ticketsSnapshot = await raffleRef.collection('tickets').get();
       final existingNumbers = ticketsSnapshot.docs
           .map((doc) => doc.data()['numeros'] as List<dynamic>)
           .expand((numbers) => numbers)
@@ -76,9 +87,11 @@ class FirebaseService {
       final random = Random();
       final newNumbers = <int>{};
       const int maxNumbers = 10000; // Increased range to 10.000
-      
+
       if (existingNumbers.length + ticket.quantidade > maxNumbers) {
-        throw Exception("Desculpe, não há números suficientes disponíveis para esta rifa.");
+        throw Exception(
+          "Desculpe, não há números suficientes disponíveis para esta rifa.",
+        );
       }
 
       while (newNumbers.length < ticket.quantidade) {
@@ -87,7 +100,7 @@ class FirebaseService {
           newNumbers.add(number);
         }
       }
-      
+
       final newTicket = Ticket(
         id: '', // Firestore will generate
         nome: ticket.nome,
@@ -96,26 +109,28 @@ class FirebaseService {
         quantidade: ticket.quantidade,
         comprovanteBase64: ticket.comprovanteBase64,
         numeros: newNumbers.toList(),
-        codigoVendedor: ticket.codigoVendedor,
+        codigoPromotor: ticket.codigoPromotor,
       );
 
       // Add the new ticket to the subcollection
       final newTicketRef = raffleRef.collection('tickets').doc();
       transaction.set(newTicketRef, newTicket.toFirestore());
-      
+
       return newNumbers.toList();
     });
   }
-  
+
   Stream<List<Ticket>> getTickets(String raffleId) {
     return _db
         .collection('raffles')
         .doc(raffleId)
         .collection('tickets')
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
+              .toList(),
+        );
   }
 
   Stream<List<Ticket>> getTicketsBySeller(String raffleId, String sellerCode) {
@@ -125,9 +140,11 @@ class FirebaseService {
         .collection('tickets')
         .where('codigoVendedor', isEqualTo: sellerCode)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
+              .toList(),
+        );
   }
 
   Stream<List<MapEntry<String, int>>> getRanking(String raffleId) {
@@ -151,7 +168,7 @@ class FirebaseService {
           return sortedList;
         });
   }
-  
+
   Future<void> validatePayment(String raffleId, String ticketId) {
     return _db
         .collection('raffles')
@@ -170,42 +187,63 @@ class FirebaseService {
         throw Exception("Raffle does not exist!");
       }
 
-      final ticketsSnapshot = await raffleRef
-          .collection('tickets')
-          .get();
-          
+      final ticketsSnapshot = await raffleRef.collection('tickets').get();
+
       if (ticketsSnapshot.docs.isEmpty) {
         throw Exception("Nenhum bilhete encontrado para o sorteio!");
       }
 
+      final data = raffleSnapshot.data() as Map<String, dynamic>?;
+      final List<dynamic> rawPrizes = data?['prizes'] ?? [];
+      final int numPrizes = rawPrizes.isEmpty ? 1 : rawPrizes.length;
+
       final allTickets = ticketsSnapshot.docs
           .map((doc) => Ticket.fromFirestore(doc.data(), doc.id))
           .toList();
-      
+
       final allNumbers = allTickets.expand((ticket) => ticket.numeros).toList();
       if (allNumbers.isEmpty) {
         throw Exception("Nenhum número foi vendido para esta rifa!");
       }
-      final winningNumber = allNumbers[Random().nextInt(allNumbers.length)];
 
-      final winner = allTickets.firstWhere((ticket) => ticket.numeros.contains(winningNumber));
+      final random = Random();
+      final Set<int> drawnNumbers = {};
+      final int winnersToDraw = min(numPrizes, allNumbers.length);
 
-      String maskMiddle(String text, int keepFirst, int keepLast) {
-        if (text.length <= keepFirst + keepLast) return text;
-        final start = text.substring(0, keepFirst);
-        final end = text.substring(text.length - keepLast);
-        final masked = '*' * (text.length - keepFirst - keepLast);
-        return '$start$masked$end';
+      while (drawnNumbers.length < winnersToDraw) {
+        drawnNumbers.add(allNumbers[random.nextInt(allNumbers.length)]);
+      }
+
+      final List<Map<String, dynamic>> ganhadores = [];
+      final drawnList = drawnNumbers.toList();
+
+      for (int i = 0; i < winnersToDraw; i++) {
+        final winningNumber = drawnList[i];
+        final winnerTicket = allTickets.firstWhere(
+          (ticket) => ticket.numeros.contains(winningNumber),
+        );
+
+        final prizeData = i < rawPrizes.length
+            ? (rawPrizes[i] as Map<String, dynamic>)
+            : {};
+        final prizeDescricao = prizeData['descricao'] ?? 'Prêmio ${i + 1}';
+        final prizeColocacao = prizeData['colocacao'] ?? i + 1;
+
+        ganhadores.add({
+          'prize_colocacao': prizeColocacao,
+          'prize_descricao': prizeDescricao,
+          'ganhador_nome': winnerTicket.nome,
+          'numero_sorteado': winningNumber,
+          'ganhador_whatsapp': winnerTicket.whatsapp,
+          'ganhador_endereco': winnerTicket.endereco,
+          'ganhador_comprovante_base64': winnerTicket.comprovanteBase64,
+          'ganhador_codigo_vendedor': winnerTicket.codigoPromotor,
+        });
       }
 
       transaction.update(raffleRef, {
         'status': 'fechada',
-        'ganhador_nome': winner.nome,
-        'numero_sorteado': winningNumber,
-        'ganhador_whatsapp': winner.whatsapp,
-        'ganhador_endereco': winner.endereco,
-        'ganhador_comprovante_base64': winner.comprovanteBase64,
-        'ganhador_codigo_vendedor': winner.codigoVendedor,
+        'ganhadores': ganhadores,
       });
     });
   }

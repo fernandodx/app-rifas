@@ -29,6 +29,16 @@ class RaffleDetailsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
+                      if (raffle.logoBase64 != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16.0),
+                          child: CircleAvatar(
+                            radius: 30,
+                            backgroundImage: MemoryImage(
+                              ImageHelper.decodeBase64Image(raffle.logoBase64!),
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: Text(
                           raffle.descricao,
@@ -37,22 +47,46 @@ class RaffleDetailsScreen extends StatelessWidget {
                               ),
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'R\$ ${raffle.valorCota.toStringAsFixed(2)}',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                      ),
                     ],
+                  ),
+                  const SizedBox(height: 24),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colorScheme.primary.withOpacity(0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'VALOR DA COTA',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                              color: colorScheme.onPrimaryContainer.withOpacity(0.7),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'R\$ ${raffle.valorCota.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -99,7 +133,7 @@ class RaffleDetailsScreen extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () => context.push('/ranking/${raffle.id}', extra: raffle),
                       icon: const Icon(Icons.emoji_events, color: Colors.amber),
-                      label: const Text('Ver Ranking de Vendedores', style: TextStyle(color: Colors.amber)),
+                      label: const Text('Ver Ranking de Promotores', style: TextStyle(color: Colors.amber)),
                     ),
                   ),
                   const SizedBox(height: 100), // Space for FAB
@@ -142,11 +176,13 @@ class PrizeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (prize.fotoBase64.isNotEmpty)
-            Image.memory(
-              ImageHelper.decodeBase64Image(prize.fotoBase64),
-              height: isFirstPrize ? 240 : 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
+            AspectRatio(
+              aspectRatio: 4 / 3,
+              child: Image.memory(
+                ImageHelper.decodeBase64Image(prize.fotoBase64),
+                width: double.infinity,
+                fit: BoxFit.contain,
+              ),
             ),
           Padding(
             padding: const EdgeInsets.all(16.0),

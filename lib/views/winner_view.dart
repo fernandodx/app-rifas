@@ -12,6 +12,7 @@ class WinnerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final winners = raffle.ganhadores ?? [];
 
     return Scaffold(
       appBar: CustomAppBar(title: 'Resultado do Sorteio'),
@@ -33,7 +34,8 @@ class WinnerView extends StatelessWidget {
                     const Icon(Icons.stars, size: 80, color: Colors.orange),
                     const SizedBox(height: 16),
                     Text(
-                      'TEMOS UM GANHADOR!',
+                      winners.length > 1 ? 'TEMOS OS GANHADORES!' : 'TEMOS UM GANHADOR!',
+                      textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
                             fontWeight: FontWeight.bold,
@@ -41,8 +43,6 @@ class WinnerView extends StatelessWidget {
                             letterSpacing: 2,
                           ),
                     ),
-                    const SizedBox(height: 24),
-                    _buildWinningNumber(context, colorScheme),
                   ],
                 ),
               ),
@@ -50,21 +50,12 @@ class WinnerView extends StatelessWidget {
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   children: [
-                    _buildWinnerCard(context, colorScheme),
+                    if (winners.isEmpty)
+                      const Text('Nenhum ganhador registrado.')
+                    else
+                      ...winners.map((winner) => _buildWinnerSection(context, colorScheme, winner)),
                     const SizedBox(height: 24),
                     _buildRaffleInfoCard(context, colorScheme),
-                    const SizedBox(height: 32),
-                    if (raffle.ganhadorComprovanteBase64 != null)
-                      ElevatedButton.icon(
-                        onPressed: () => _showReceipt(context),
-                        icon: const Icon(Icons.receipt_long),
-                        label: const Text('Ver Comprovante de Pagamento'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: colorScheme.secondary,
-                          foregroundColor: colorScheme.onSecondary,
-                          minimumSize: const Size.fromHeight(56),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -75,67 +66,104 @@ class WinnerView extends StatelessWidget {
     );
   }
 
-  Widget _buildWinningNumber(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
-      decoration: BoxDecoration(
-        color: colorScheme.onPrimaryContainer,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+  Widget _buildWinnerSection(BuildContext context, ColorScheme colorScheme, Winner winner) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24.0),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            decoration: BoxDecoration(
+              color: colorScheme.onPrimaryContainer,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '${winner.prizeColocacao}º PRÊMIO',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primaryContainer,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                Text(
+                  winner.prizeDescricao,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colorScheme.primaryContainer.withOpacity(0.8),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  winner.numeroSorteado.toString().padLeft(3, '0'),
+                  style: GoogleFonts.outfit(
+                    fontSize: 48,
+                    fontWeight: FontWeight.w900,
+                    color: colorScheme.primaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            elevation: 0,
+            color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: colorScheme.primary,
+                    child: const Icon(Icons.person, color: Colors.white, size: 30),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    winner.ganhadorNome.isNotEmpty ? winner.ganhadorNome : 'Anônimo',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  if (winner.ganhadorWhatsapp.isNotEmpty)
+                    _buildInfoRow(Icons.phone, _maskString(winner.ganhadorWhatsapp)),
+                  if (winner.ganhadorEndereco.isNotEmpty)
+                    _buildInfoRow(
+                      Icons.location_on,
+                      _maskString(winner.ganhadorEndereco),
+                      isMultiLine: true,
+                    ),
+                  if (winner.ganhadorCodigoPromotor != null && winner.ganhadorCodigoPromotor!.isNotEmpty)
+                    _buildInfoRow(
+                      Icons.badge,
+                      'Promotor: ${winner.ganhadorCodigoPromotor}',
+                    ),
+                  if (winner.ganhadorComprovanteBase64.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => _showReceipt(context, winner.ganhadorComprovanteBase64),
+                      icon: const Icon(Icons.receipt_long),
+                      label: const Text('Comprovante de Pagamento'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colorScheme.secondary,
+                        foregroundColor: colorScheme.onSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-      child: Text(
-        raffle.numeroSorteado?.toString().padLeft(3, '0') ?? '---',
-        style: GoogleFonts.outfit(
-          fontSize: 64,
-          fontWeight: FontWeight.w900,
-          color: colorScheme.primaryContainer,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWinnerCard(BuildContext context, ColorScheme colorScheme) {
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: colorScheme.primary,
-              child: const Icon(Icons.person, color: Colors.white, size: 30),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              raffle.ganhadorNome ?? 'Anônimo',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            if (raffle.ganhadorWhatsapp != null)
-              _buildInfoRow(Icons.phone, _maskString(raffle.ganhadorWhatsapp!)),
-            if (raffle.ganhadorEndereco != null)
-              _buildInfoRow(
-                Icons.location_on,
-                _maskString(raffle.ganhadorEndereco!),
-                isMultiLine: true,
-              ),
-            if (raffle.ganhadorCodigoVendedor != null)
-              _buildInfoRow(
-                Icons.badge,
-                'Vendedor: ${raffle.ganhadorCodigoVendedor}',
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -180,31 +208,27 @@ class WinnerView extends StatelessWidget {
     return "${value.substring(0, 7)}.......${value.substring(value.length - 2)}";
   }
 
-  void _showReceipt(BuildContext context) {
-    if (raffle.ganhadorComprovanteBase64 != null) {
-      showDialog(
-        context: context,
-        builder: (context) => Dialog(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppBar(
-                title: const Text('Comprovante'),
-                leading: const CloseButton(),
+  void _showReceipt(BuildContext context, String base64) {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppBar(
+              title: const Text('Comprovante'),
+              leading: const CloseButton(),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Image.memory(
+                ImageHelper.decodeBase64Image(base64),
+                fit: BoxFit.contain,
               ),
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Image.memory(
-                  ImageHelper.decodeBase64Image(
-                    raffle.ganhadorComprovanteBase64!,
-                  ),
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
-    }
+      ),
+    );
   }
 }

@@ -138,11 +138,13 @@ class RaffleCard extends StatelessWidget {
             if (raffle.fotoBase64.isNotEmpty)
               Stack(
                 children: [
-                  Image.memory(
-                    ImageHelper.decodeBase64Image(raffle.fotoBase64),
-                    height: 160,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+                  AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: Image.memory(
+                      ImageHelper.decodeBase64Image(raffle.fotoBase64),
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   if (isClosed)
                     Positioned(
@@ -183,6 +185,16 @@ class RaffleCard extends StatelessWidget {
               padding: const EdgeInsets.all(16.0),
               child: Row(
                 children: [
+                  if (raffle.logoBase64 != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16.0),
+                      child: CircleAvatar(
+                        radius: 24,
+                        backgroundImage: MemoryImage(
+                          ImageHelper.decodeBase64Image(raffle.logoBase64!),
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

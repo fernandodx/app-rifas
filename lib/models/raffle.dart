@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'promoter.dart';
 
 class Prize {
   final int colocacao;
@@ -28,6 +29,54 @@ class Prize {
   }
 }
 
+class Winner {
+  final int prizeColocacao;
+  final String prizeDescricao;
+  final String ganhadorNome;
+  final int numeroSorteado;
+  final String ganhadorWhatsapp;
+  final String ganhadorEndereco;
+  final String ganhadorComprovanteBase64;
+  final String? ganhadorCodigoPromotor;
+
+  Winner({
+    required this.prizeColocacao,
+    required this.prizeDescricao,
+    required this.ganhadorNome,
+    required this.numeroSorteado,
+    required this.ganhadorWhatsapp,
+    required this.ganhadorEndereco,
+    required this.ganhadorComprovanteBase64,
+    this.ganhadorCodigoPromotor,
+  });
+
+  factory Winner.fromMap(Map<String, dynamic> data) {
+    return Winner(
+      prizeColocacao: data['prize_colocacao'] ?? 1,
+      prizeDescricao: data['prize_descricao'] ?? '',
+      ganhadorNome: data['ganhador_nome'] ?? '',
+      numeroSorteado: data['numero_sorteado'] ?? 0,
+      ganhadorWhatsapp: data['ganhador_whatsapp'] ?? '',
+      ganhadorEndereco: data['ganhador_endereco'] ?? '',
+      ganhadorComprovanteBase64: data['ganhador_comprovante_base64'] ?? '',
+      ganhadorCodigoPromotor: data['ganhador_codigo_vendedor'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'prize_colocacao': prizeColocacao,
+      'prize_descricao': prizeDescricao,
+      'ganhador_nome': ganhadorNome,
+      'numero_sorteado': numeroSorteado,
+      'ganhador_whatsapp': ganhadorWhatsapp,
+      'ganhador_endereco': ganhadorEndereco,
+      'ganhador_comprovante_base64': ganhadorComprovanteBase64,
+      'ganhador_codigo_vendedor': ganhadorCodigoPromotor,
+    };
+  }
+}
+
 class Raffle {
   final String id;
   final String slug;
@@ -35,6 +84,7 @@ class Raffle {
   final String descricao;
   final double valorCota;
   final String fotoBase64;
+  final String? logoBase64;
   final String pixBase64;
   final String chavePix;
   final List<Prize> prizes;
@@ -42,12 +92,8 @@ class Raffle {
   final String descricaoSorteio;
   final DateTime dataSorteio;
   final String status;
-  final String? ganhadorNome;
-  final int? numeroSorteado;
-  final String? ganhadorWhatsapp;
-  final String? ganhadorEndereco;
-  final String? ganhadorComprovanteBase64;
-  final String? ganhadorCodigoVendedor;
+  final List<Winner>? ganhadores;
+  final List<Promoter>? promotores;
 
   Raffle({
     required this.id,
@@ -56,6 +102,7 @@ class Raffle {
     required this.descricao,
     required this.valorCota,
     required this.fotoBase64,
+    this.logoBase64,
     required this.pixBase64,
     this.chavePix = '', // default empty for backward compatibility
     required this.prizes,
@@ -63,12 +110,8 @@ class Raffle {
     this.descricaoSorteio = '',
     required this.dataSorteio,
     this.status = 'aberta',
-    this.ganhadorNome,
-    this.numeroSorteado,
-    this.ganhadorWhatsapp,
-    this.ganhadorEndereco,
-    this.ganhadorComprovanteBase64,
-    this.ganhadorCodigoVendedor,
+    this.ganhadores,
+    this.promotores,
   });
 
   factory Raffle.fromFirestore(DocumentSnapshot doc) {
@@ -86,6 +129,30 @@ class Raffle {
         )
       ];
     }
+    
+    List<Winner>? parsedWinners;
+    if (data.containsKey('ganhadores') && data['ganhadores'] is List) {
+      parsedWinners = (data['ganhadores'] as List).map((w) => Winner.fromMap(w)).toList();
+    } else if (data['ganhador_nome'] != null) {
+      // Backward compatibility for old single winner structure
+      parsedWinners = [
+        Winner(
+          prizeColocacao: 1,
+          prizeDescricao: parsedPrizes.isNotEmpty ? parsedPrizes.first.descricao : 'Prêmio Principal',
+          ganhadorNome: data['ganhador_nome'],
+          numeroSorteado: data['numero_sorteado'] ?? 0,
+          ganhadorWhatsapp: data['ganhador_whatsapp'] ?? '',
+          ganhadorEndereco: data['ganhador_endereco'] ?? '',
+          ganhadorComprovanteBase64: data['ganhador_comprovante_base64'] ?? '',
+          ganhadorCodigoPromotor: data['ganhador_codigo_vendedor'],
+        )
+      ];
+    }
+    
+    List<Promoter>? parsedPromotores;
+    if (data.containsKey('promotores') && data['promotores'] is List) {
+      parsedPromotores = (data['promotores'] as List).map((p) => Promoter.fromMap(p)).toList();
+    }
 
     return Raffle(
       id: doc.id,
@@ -94,6 +161,7 @@ class Raffle {
       descricao: data['descricao'] ?? '',
       valorCota: (data['valor_cota'] ?? 0).toDouble(),
       fotoBase64: data['foto_base64'] ?? '',
+      logoBase64: data['logo_base64'],
       pixBase64: data['pix_base64'] ?? '',
       chavePix: data['chave_pix'] ?? '',
       prizes: parsedPrizes,
@@ -101,12 +169,8 @@ class Raffle {
       descricaoSorteio: data['descricao_sorteio'] ?? '',
       dataSorteio: (data['data_sorteio'] as Timestamp?)?.toDate() ?? DateTime.now().add(const Duration(days: 7)),
       status: data['status'] ?? 'aberta',
-      ganhadorNome: data['ganhador_nome'],
-      numeroSorteado: data['numero_sorteado'],
-      ganhadorWhatsapp: data['ganhador_whatsapp'],
-      ganhadorEndereco: data['ganhador_endereco'],
-      ganhadorComprovanteBase64: data['ganhador_comprovante_base64'],
-      ganhadorCodigoVendedor: data['ganhador_codigo_vendedor'],
+      ganhadores: parsedWinners,
+      promotores: parsedPromotores,
     );
   }
 
@@ -117,6 +181,7 @@ class Raffle {
       'descricao': descricao,
       'valor_cota': valorCota,
       'foto_base64': fotoBase64,
+      if (logoBase64 != null) 'logo_base64': logoBase64,
       'pix_base64': pixBase64,
       'chave_pix': chavePix,
       'prizes': prizes.map((p) => p.toMap()).toList(),
@@ -124,12 +189,8 @@ class Raffle {
       'descricao_sorteio': descricaoSorteio,
       'data_sorteio': Timestamp.fromDate(dataSorteio),
       'status': status,
-      'ganhador_nome': ganhadorNome,
-      'numero_sorteado': numeroSorteado,
-      'ganhador_whatsapp': ganhadorWhatsapp,
-      'ganhador_endereco': ganhadorEndereco,
-      'ganhador_comprovante_base64': ganhadorComprovanteBase64,
-      'ganhador_codigo_vendedor': ganhadorCodigoVendedor,
+      if (ganhadores != null) 'ganhadores': ganhadores!.map((w) => w.toMap()).toList(),
+      if (promotores != null) 'promotores': promotores!.map((p) => p.toMap()).toList(),
     };
   }
 }
