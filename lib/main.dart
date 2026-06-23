@@ -33,9 +33,7 @@ void main() async {
           create: (_) => RaffleStore(firebaseService),
           lazy: false,
         ),
-        ChangeNotifierProvider<ThemeStore>(
-          create: (_) => ThemeStore(),
-        ),
+        ChangeNotifierProvider<ThemeStore>(create: (_) => ThemeStore()),
       ],
       child: const MyApp(),
     ),
@@ -60,7 +58,9 @@ class MyApp extends StatelessWidget {
     );
 
     final baseTextTheme = GoogleFonts.outfitTextTheme();
-    final darkTextTheme = GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme);
+    final darkTextTheme = GoogleFonts.outfitTextTheme(
+      ThemeData.dark().textTheme,
+    );
 
     final inputDecorationThemeLight = InputDecorationTheme(
       filled: true,

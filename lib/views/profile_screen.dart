@@ -20,8 +20,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     final authStore = Provider.of<AuthStore>(context, listen: false);
-    _nomeController = TextEditingController(text: authStore.appUser?.nome ?? '');
-    _telefoneController = TextEditingController(text: authStore.appUser?.telefone ?? '');
+    _nomeController = TextEditingController(
+      text: authStore.appUser?.nome ?? '',
+    );
+    _telefoneController = TextEditingController(
+      text: authStore.appUser?.telefone ?? '',
+    );
   }
 
   @override
@@ -44,7 +48,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Editar Perfil', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Editar Perfil',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 20),
               Observer(
                 builder: (_) {
@@ -63,14 +70,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 controller: _nomeController,
                 decoration: const InputDecoration(labelText: 'Nome Completo'),
-                validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
+                validator: (value) =>
+                    value!.isEmpty ? 'Campo obrigatório' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _telefoneController,
-                decoration: const InputDecoration(labelText: 'Telefone / WhatsApp'),
+                decoration: const InputDecoration(
+                  labelText: 'Telefone / WhatsApp',
+                ),
                 keyboardType: TextInputType.phone,
-                validator: (value) => value!.isEmpty ? 'Campo obrigatório' : null,
+                validator: (value) =>
+                    value!.isEmpty ? 'Campo obrigatório' : null,
               ),
               const SizedBox(height: 20),
               Observer(
@@ -87,7 +98,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                         if (context.mounted && authStore.errorMessage == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Perfil atualizado com sucesso!')),
+                            const SnackBar(
+                              content: Text('Perfil atualizado com sucesso!'),
+                            ),
                           );
                         }
                       }

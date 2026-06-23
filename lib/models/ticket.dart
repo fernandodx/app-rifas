@@ -21,7 +21,7 @@ class Ticket {
     this.codigoPromotor,
   });
 
- factory Ticket.fromFirestore(Map<String, dynamic> data, String id) {
+  factory Ticket.fromFirestore(Map<String, dynamic> data, String id) {
     return Ticket(
       id: id,
       nome: data['nome'] ?? '',
@@ -35,7 +35,6 @@ class Ticket {
     );
   }
 
-
   Map<String, dynamic> toFirestore() {
     return {
       'nome': nome,
@@ -45,7 +44,8 @@ class Ticket {
       'comprovante_base64': comprovanteBase64,
       'pago': pago,
       'numeros': numeros,
-      if (codigoPromotor != null && codigoPromotor!.isNotEmpty) 'codigoVendedor': codigoPromotor,
+      if (codigoPromotor != null && codigoPromotor!.isNotEmpty)
+        'codigoVendedor': codigoPromotor,
     };
   }
 }

@@ -17,10 +17,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _showErrorSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
@@ -62,9 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Register'),
-      ),
+      appBar: AppBar(title: const Text('Register')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -77,14 +72,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
             _isSigningIn
                 ? const CircularProgressIndicator()
                 : ElevatedButton.icon(
-                    icon: const FaIcon(FontAwesomeIcons.google, color: Colors.white),
+                    icon: const FaIcon(
+                      FontAwesomeIcons.google,
+                      color: Colors.white,
+                    ),
                     label: const Text('Sign in with Google'),
                     onPressed: _signInWithGoogle,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
                       backgroundColor: Colors.blue, // A nice blue for Google
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 15),
+                        horizontal: 20,
+                        vertical: 15,
+                      ),
                       textStyle: const TextStyle(fontSize: 16),
                     ),
                   ),

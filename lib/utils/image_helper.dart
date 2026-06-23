@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -11,7 +10,7 @@ class ImageHelper {
 
     if (pickedFile != null) {
       final fileBytes = await pickedFile.readAsBytes();
-      
+
       // Comprimir a imagem
       final compressedBytes = await FlutterImageCompress.compressWithList(
         fileBytes,
@@ -19,7 +18,7 @@ class ImageHelper {
         minWidth: 800,
         quality: 80,
       );
-      
+
       // Converter para Base64
       return base64Encode(compressedBytes);
     }

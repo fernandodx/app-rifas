@@ -11,16 +11,19 @@ abstract class _RaffleStore with Store {
   final FirebaseService _firebaseService;
 
   _RaffleStore(this._firebaseService) {
-    _firebaseService.getRaffles().listen((List<Raffle> list) {
-      runInAction(() {
-        raffles.clear();
-        raffles.addAll(list);
-      });
-    }, onError: (e) {
-      runInAction(() {
-        errorMessage = 'Erro ao carregar rifas: $e';
-      });
-    });
+    _firebaseService.getRaffles().listen(
+      (List<Raffle> list) {
+        runInAction(() {
+          raffles.clear();
+          raffles.addAll(list);
+        });
+      },
+      onError: (e) {
+        runInAction(() {
+          errorMessage = 'Erro ao carregar rifas: $e';
+        });
+      },
+    );
   }
 
   @observable
@@ -34,16 +37,12 @@ abstract class _RaffleStore with Store {
 
   @computed
   List<Raffle> get openRaffles {
-    return raffles.where((r) => 
-      r.status.toLowerCase() == 'aberta'
-    ).toList();
+    return raffles.where((r) => r.status.toLowerCase() == 'aberta').toList();
   }
 
   @computed
   List<Raffle> get closedRaffles {
-    return raffles.where((r) => 
-      r.status.toLowerCase() == 'fechada'
-    ).toList();
+    return raffles.where((r) => r.status.toLowerCase() == 'fechada').toList();
   }
 
   @action

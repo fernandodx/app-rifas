@@ -27,12 +27,7 @@ class AppUser {
   }
 
   Map<String, dynamic> toFirestore() {
-    return {
-      'email': email,
-      'nome': nome,
-      'telefone': telefone,
-      'role': role,
-    };
+    return {'email': email, 'nome': nome, 'telefone': telefone, 'role': role};
   }
 
   AppUser copyWith({

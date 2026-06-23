@@ -18,16 +18,24 @@ class PromoterConfigScreen extends StatefulWidget {
 class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
   late Raffle _raffle;
   final _nameController = TextEditingController();
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _raffle = widget.initialRaffle;
+    _searchController.addListener(() {
+      setState(() {
+        _searchQuery = _searchController.text.trim().toLowerCase();
+      });
+    });
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -70,24 +78,7 @@ class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
     final updatedPromoters = List<Promoter>.from(currentPromoters)
       ..add(newPromoter);
 
-    final updatedRaffle = Raffle(
-      id: _raffle.id,
-      slug: _raffle.slug,
-      titulo: _raffle.titulo,
-      descricao: _raffle.descricao,
-      valorCota: _raffle.valorCota,
-      fotoBase64: _raffle.fotoBase64,
-      logoBase64: _raffle.logoBase64,
-      pixBase64: _raffle.pixBase64,
-      chavePix: _raffle.chavePix,
-      prizes: _raffle.prizes,
-      regulamento: _raffle.regulamento,
-      descricaoSorteio: _raffle.descricaoSorteio,
-      dataSorteio: _raffle.dataSorteio,
-      status: _raffle.status,
-      ganhadores: _raffle.ganhadores,
-      promotores: updatedPromoters,
-    );
+    final updatedRaffle = _raffle.copyWith(promotores: updatedPromoters);
 
     try {
       await firebaseService.updateRaffle(updatedRaffle);
@@ -117,24 +108,7 @@ class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
         .where((p) => p.id != promoter.id)
         .toList();
 
-    final updatedRaffle = Raffle(
-      id: _raffle.id,
-      slug: _raffle.slug,
-      titulo: _raffle.titulo,
-      descricao: _raffle.descricao,
-      valorCota: _raffle.valorCota,
-      fotoBase64: _raffle.fotoBase64,
-      logoBase64: _raffle.logoBase64,
-      pixBase64: _raffle.pixBase64,
-      chavePix: _raffle.chavePix,
-      prizes: _raffle.prizes,
-      regulamento: _raffle.regulamento,
-      descricaoSorteio: _raffle.descricaoSorteio,
-      dataSorteio: _raffle.dataSorteio,
-      status: _raffle.status,
-      ganhadores: _raffle.ganhadores,
-      promotores: updatedPromoters,
-    );
+    final updatedRaffle = _raffle.copyWith(promotores: updatedPromoters);
 
     try {
       await firebaseService.updateRaffle(updatedRaffle);
@@ -179,8 +153,8 @@ class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
             Text(
               'Rifa: ${_raffle.titulo}',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 24),
             Card(
@@ -233,44 +207,85 @@ class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
-            if (_raffle.promotores == null || _raffle.promotores!.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(16),
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Buscar promotor por nome ou código...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => _searchController.clear(),
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.people_outline,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Nenhum promotor cadastrado.',
-                      style: TextStyle(fontSize: 16),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ListView.builder(
+              ),
+            ),
+            const SizedBox(height: 16),
+            (() {
+              final promoters = _raffle.promotores ?? [];
+              final filteredPromoters = promoters.where((p) {
+                if (_searchQuery.isEmpty) return true;
+                return p.nome.toLowerCase().contains(_searchQuery) ||
+                    p.id.toLowerCase().contains(_searchQuery);
+              }).toList();
+
+              if (promoters.isEmpty) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24.0),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.people_outline,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Nenhum promotor cadastrado.',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              if (filteredPromoters.isEmpty) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: Text('Nenhum promotor correspondente encontrado.'),
+                  ),
+                );
+              }
+
+              return ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _raffle.promotores!.length,
+                itemCount: filteredPromoters.length,
                 itemBuilder: (context, index) {
-                  final promoter = _raffle.promotores![index];
+                  final promoter = filteredPromoters[index];
                   return Card(
                     elevation: 0,
                     margin: const EdgeInsets.only(bottom: 8),
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest.withOpacity(0.5),
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onPrimary,
                         child: const Icon(Icons.person),
                       ),
                       title: Text(
@@ -279,14 +294,19 @@ class _PromoterConfigScreenState extends State<PromoterConfigScreen> {
                       ),
                       subtitle: Text('Código: ${promoter.id}'),
                       trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
                         tooltip: 'Remover Promotor',
-                        onPressed: () => _removePromoter(firebaseService, promoter),
+                        onPressed: () =>
+                            _removePromoter(firebaseService, promoter),
                       ),
                     ),
                   );
                 },
-              ),
+              );
+            }()),
           ],
         ),
       ),

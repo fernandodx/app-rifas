@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import '../models/raffle.dart';
+import '../models/promoter.dart';
 import '../models/ticket.dart';
 import '../services/firebase_service.dart';
 import '../utils/image_helper.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/responsive_wrapper.dart';
+import 'package:dropdown_button2/dropdown_button2.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final Raffle raffle;
@@ -32,11 +35,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _whatsappController = TextEditingController();
   final _addressController = TextEditingController();
   final _codigoVendedorController = TextEditingController();
+  final _promoterSearchController = TextEditingController();
+  late final ValueNotifier<String?> _selectedPromoterNotifier;
 
   bool _isLoading = false;
   List<int>? _purchasedNumbers;
   int _quantity = 1;
   String? _proofBase64;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPromoterNotifier = ValueNotifier<String?>(
+      _codigoVendedorController.text.isEmpty
+          ? null
+          : _codigoVendedorController.text,
+    );
+    _selectedPromoterNotifier.addListener(() {
+      _codigoVendedorController.text = _selectedPromoterNotifier.value ?? '';
+    });
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _whatsappController.dispose();
+    _addressController.dispose();
+    _codigoVendedorController.dispose();
+    _promoterSearchController.dispose();
+    _selectedPromoterNotifier.dispose();
+    super.dispose();
+  }
 
   Widget _buildSuccessView() {
     return SingleChildScrollView(
@@ -203,31 +232,99 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (widget.raffle.promotores != null &&
-                          widget.raffle.promotores!.isNotEmpty)
-                        DropdownButtonFormField<String>(
+                          widget.raffle.promotores!.isNotEmpty) ...[
+                        DropdownButtonFormField2<String>(
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Promotor (Opcional)',
                             prefixIcon: Icon(Icons.badge_outlined),
+                            contentPadding: EdgeInsets.zero,
                           ),
-                          value: _codigoVendedorController.text.isEmpty ? null : _codigoVendedorController.text,
+                          valueListenable: _selectedPromoterNotifier,
                           items: [
-                            const DropdownMenuItem<String>(
+                            const DropdownItem<String>(
                               value: null,
                               child: Text('Nenhum'),
                             ),
-                            ...widget.raffle.promotores!.map((p) {
-                              return DropdownMenuItem<String>(
-                                value: p.id,
-                                child: Text(p.nome),
+                            ...(() {
+                              final sortedPromoters = List<Promoter>.from(
+                                widget.raffle.promotores!,
                               );
-                            }),
+                              sortedPromoters.sort(
+                                (a, b) => a.nome.toLowerCase().compareTo(
+                                  b.nome.toLowerCase(),
+                                ),
+                              );
+                              return sortedPromoters.map((p) {
+                                return DropdownItem<String>(
+                                  value: p.id,
+                                  child: Text(p.nome),
+                                );
+                              });
+                            }()),
                           ],
                           onChanged: (value) {
-                            setState(() {
-                              _codigoVendedorController.text = value ?? '';
-                            });
+                            _selectedPromoterNotifier.value = value;
+                          },
+                          dropdownStyleData: const DropdownStyleData(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(16),
+                              ),
+                            ),
+                          ),
+                          dropdownSearchData: DropdownSearchData(
+                            searchController: _promoterSearchController,
+                            searchBarWidgetHeight: 50,
+                            searchBarWidget: Container(
+                              height: 50,
+                              padding: const EdgeInsets.only(
+                                top: 8,
+                                bottom: 4,
+                                right: 8,
+                                left: 8,
+                              ),
+                              child: TextFormField(
+                                controller: _promoterSearchController,
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  hintText: 'Buscar por nome...',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            searchMatchFn: (item, searchValue) {
+                              if (item.value == null) return true;
+                              final promoterCode = item.value.toString();
+                              final promoter = widget.raffle.promotores
+                                  ?.firstWhere(
+                                    (p) => p.id == promoterCode,
+                                    orElse: () => Promoter(id: '', nome: ''),
+                                  );
+                              if (promoter == null || promoter.id.isEmpty) {
+                                return false;
+                              }
+                              return promoter.nome.toLowerCase().contains(
+                                    searchValue.toLowerCase(),
+                                  ) ||
+                                  promoter.id.toLowerCase().contains(
+                                    searchValue.toLowerCase(),
+                                  );
+                            },
+                          ),
+                          onMenuStateChange: (isOpen) {
+                            if (!isOpen) {
+                              _promoterSearchController.clear();
+                            }
                           },
                         ),
+                      ],
                       const SizedBox(height: 24),
                       _buildProminentQuantityAndTotal(colorScheme),
                       const SizedBox(height: 32),
@@ -458,18 +555,76 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: colorScheme.onSecondaryContainer.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: SelectableText(
-                widget.raffle.chavePix,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSecondaryContainer,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      widget.raffle.chavePix,
+                      style: TextStyle(
+                        color: colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Copiar Chave',
+                    icon: Icon(
+                      Icons.copy,
+                      color: colorScheme.onSecondaryContainer,
+                    ),
+                    onPressed: () {
+                      Clipboard.setData(
+                        ClipboardData(text: widget.raffle.chavePix),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Chave PIX copiada para a área de transferência!',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(text: widget.raffle.chavePix),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Chave PIX copiada para a área de transferência!',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.copy),
+                label: const Text(
+                  'Copiar Chave PIX',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: colorScheme.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),

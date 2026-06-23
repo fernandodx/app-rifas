@@ -23,6 +23,7 @@ class _AdminPanelState extends State<AdminPanel> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = [
+    const ManageRaffles(),
     const ManagePromoters(),
     const AddRaffleForm(),
     const DrawWinner(),
@@ -31,6 +32,7 @@ class _AdminPanelState extends State<AdminPanel> {
   ];
 
   final List<String> _titles = [
+    'Gerenciar Rifas',
     'Gerenciar Promotor',
     'Criar Rifa',
     'Sortear',
@@ -63,8 +65,8 @@ class _AdminPanelState extends State<AdminPanel> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.people),
-              title: const Text('Gerenciar Promotor'),
+              leading: const Icon(Icons.settings),
+              title: const Text('Gerenciar Rifas'),
               selected: _selectedIndex == 0,
               onTap: () {
                 setState(() => _selectedIndex = 0);
@@ -72,8 +74,8 @@ class _AdminPanelState extends State<AdminPanel> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.add_box),
-              title: const Text('Criar Rifa'),
+              leading: const Icon(Icons.people),
+              title: const Text('Gerenciar Promotor'),
               selected: _selectedIndex == 1,
               onTap: () {
                 setState(() => _selectedIndex = 1);
@@ -81,8 +83,8 @@ class _AdminPanelState extends State<AdminPanel> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.card_giftcard),
-              title: const Text('Sortear'),
+              leading: const Icon(Icons.add_box),
+              title: const Text('Criar Rifa'),
               selected: _selectedIndex == 2,
               onTap: () {
                 setState(() => _selectedIndex = 2);
@@ -90,8 +92,8 @@ class _AdminPanelState extends State<AdminPanel> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.emoji_events),
-              title: const Text('Rank de Vendedor'),
+              leading: const Icon(Icons.card_giftcard),
+              title: const Text('Sortear'),
               selected: _selectedIndex == 3,
               onTap: () {
                 setState(() => _selectedIndex = 3);
@@ -99,11 +101,20 @@ class _AdminPanelState extends State<AdminPanel> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.receipt),
-              title: const Text('Vendas Realizadas'),
+              leading: const Icon(Icons.emoji_events),
+              title: const Text('Rank de Vendedor'),
               selected: _selectedIndex == 4,
               onTap: () {
                 setState(() => _selectedIndex = 4);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt),
+              title: const Text('Vendas Realizadas'),
+              selected: _selectedIndex == 5,
+              onTap: () {
+                setState(() => _selectedIndex = 5);
                 Navigator.pop(context);
               },
             ),
@@ -663,8 +674,10 @@ class DrawWinner extends StatelessWidget {
 
         final raffles = snapshot.data!;
         final openRaffles = raffles.where((r) => r.status == 'aberta').toList();
-        final closedRaffles = raffles.where((r) => r.status == 'fechada').toList();
-        
+        final closedRaffles = raffles
+            .where((r) => r.status == 'fechada')
+            .toList();
+
         if (raffles.isEmpty) {
           return const Center(child: Text('Nenhuma rifa encontrada.'));
         }
@@ -673,7 +686,10 @@ class DrawWinner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (openRaffles.isNotEmpty) ...[
-              Text('Rifas Abertas (Para Sortear)', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Rifas Abertas (Para Sortear)',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 16),
               ListView.builder(
                 shrinkWrap: true,
@@ -683,7 +699,9 @@ class DrawWinner extends StatelessWidget {
                   final raffle = openRaffles[index];
                   return Card(
                     elevation: 0,
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest.withOpacity(0.5),
                     margin: const EdgeInsets.only(bottom: 8),
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
@@ -693,7 +711,9 @@ class DrawWinner extends StatelessWidget {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
@@ -705,14 +725,18 @@ class DrawWinner extends StatelessWidget {
                           Expanded(
                             child: Text(
                               raffle.titulo,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 16),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               minimumSize: const Size(100, 48),
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                             ),
                             onPressed: () async {
                               final router = GoRouter.of(context);
@@ -727,21 +751,24 @@ class DrawWinner extends StatelessWidget {
 
                               try {
                                 await firebaseService.drawWinner(raffle.id);
-                                final updatedRaffle = await firebaseService.getRaffleById(
-                                  raffle.id,
-                                );
+                                final updatedRaffle = await firebaseService
+                                    .getRaffleById(raffle.id);
                                 if (updatedRaffle != null) {
                                   router.push(
                                     '/winner/${raffle.id}',
                                     extra: updatedRaffle,
                                   );
                                   messenger.showSnackBar(
-                                    const SnackBar(content: Text('Sorteio concluído!')),
+                                    const SnackBar(
+                                      content: Text('Sorteio concluído!'),
+                                    ),
                                   );
                                 }
                               } catch (e) {
                                 messenger.showSnackBar(
-                                  SnackBar(content: Text('Erro ao sortear: $e')),
+                                  SnackBar(
+                                    content: Text('Erro ao sortear: $e'),
+                                  ),
                                 );
                               }
                             },
@@ -755,9 +782,12 @@ class DrawWinner extends StatelessWidget {
               ),
               const SizedBox(height: 32),
             ],
-            
+
             if (closedRaffles.isNotEmpty) ...[
-              Text('Sorteios Realizados', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Sorteios Realizados',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 16),
               ListView.builder(
                 shrinkWrap: true,
@@ -767,7 +797,9 @@ class DrawWinner extends StatelessWidget {
                   final raffle = closedRaffles[index];
                   return Card(
                     elevation: 0,
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest.withOpacity(0.5),
                     margin: const EdgeInsets.only(bottom: 8),
                     child: Padding(
                       padding: const EdgeInsets.all(16.0),
@@ -777,7 +809,9 @@ class DrawWinner extends StatelessWidget {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.secondary.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.secondary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
@@ -789,17 +823,24 @@ class DrawWinner extends StatelessWidget {
                           Expanded(
                             child: Text(
                               raffle.titulo,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 16),
                           OutlinedButton(
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(100, 48),
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                             ),
                             onPressed: () {
-                              context.push('/winner/${raffle.id}', extra: raffle);
+                              context.push(
+                                '/winner/${raffle.id}',
+                                extra: raffle,
+                              );
                             },
                             child: const Text('Ver Ganhador'),
                           ),
@@ -878,7 +919,8 @@ class ManagePromoters extends StatelessWidget {
     return StreamBuilder<List<Raffle>>(
       stream: firebaseService.getRaffles(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
 
         final raffles = snapshot.data!
             .where((r) => r.status == 'aberta')
@@ -899,13 +941,17 @@ class ManagePromoters extends StatelessWidget {
             return Card(
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 8),
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withOpacity(0.5),
               child: ListTile(
                 leading: Container(
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -922,6 +968,113 @@ class ManagePromoters extends StatelessWidget {
                 onTap: () {
                   context.push('/admin/promoters/${raffle.id}', extra: raffle);
                 },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class ManageRaffles extends StatelessWidget {
+  const ManageRaffles({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final firebaseService = Provider.of<FirebaseService>(context);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return StreamBuilder<List<Raffle>>(
+      stream: firebaseService.getRaffles(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
+
+        final raffles = snapshot.data!;
+
+        if (raffles.isEmpty) {
+          return const Center(
+            child: Text('Nenhuma rifa cadastrada no momento.'),
+          );
+        }
+
+        return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: raffles.length,
+          itemBuilder: (context, index) {
+            final raffle = raffles[index];
+            final promoterCount = raffle.promotores?.length ?? 0;
+            final isClosed = raffle.status == 'fechada';
+
+            return Card(
+              elevation: 0,
+              margin: const EdgeInsets.only(bottom: 12),
+              color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withOpacity(0.5),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8.0,
+                  horizontal: 4.0,
+                ),
+                child: ListTile(
+                  leading: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: (isClosed ? Colors.grey : colorScheme.primary)
+                          .withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isClosed
+                          ? Icons.lock_outline
+                          : Icons.confirmation_number_outlined,
+                      color: isClosed ? Colors.grey : colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    raffle.titulo,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    isClosed
+                        ? 'Status: Finalizada'
+                        : 'Status: Aberta • $promoterCount promotor(es)',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blue),
+                        tooltip: 'Editar Rifa',
+                        onPressed: () {
+                          context.push(
+                            '/admin/edit-raffle/${raffle.id}',
+                            extra: raffle,
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.people, color: Colors.purple),
+                        tooltip: 'Promotores',
+                        onPressed: () {
+                          context.push(
+                            '/admin/promoters/${raffle.id}',
+                            extra: raffle,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           },

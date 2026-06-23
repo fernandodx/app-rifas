@@ -34,7 +34,9 @@ class WinnerView extends StatelessWidget {
                     const Icon(Icons.stars, size: 80, color: Colors.orange),
                     const SizedBox(height: 16),
                     Text(
-                      winners.length > 1 ? 'TEMOS OS GANHADORES!' : 'TEMOS UM GANHADOR!',
+                      winners.length > 1
+                          ? 'TEMOS OS GANHADORES!'
+                          : 'TEMOS UM GANHADOR!',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -53,7 +55,10 @@ class WinnerView extends StatelessWidget {
                     if (winners.isEmpty)
                       const Text('Nenhum ganhador registrado.')
                     else
-                      ...winners.map((winner) => _buildWinnerSection(context, colorScheme, winner)),
+                      ...winners.map(
+                        (winner) =>
+                            _buildWinnerSection(context, colorScheme, winner),
+                      ),
                     const SizedBox(height: 24),
                     _buildRaffleInfoCard(context, colorScheme),
                   ],
@@ -66,7 +71,11 @@ class WinnerView extends StatelessWidget {
     );
   }
 
-  Widget _buildWinnerSection(BuildContext context, ColorScheme colorScheme, Winner winner) {
+  Widget _buildWinnerSection(
+    BuildContext context,
+    ColorScheme colorScheme,
+    Winner winner,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24.0),
       child: Column(
@@ -124,33 +133,46 @@ class WinnerView extends StatelessWidget {
                   CircleAvatar(
                     radius: 30,
                     backgroundColor: colorScheme.primary,
-                    child: const Icon(Icons.person, color: Colors.white, size: 30),
+                    child: const Icon(
+                      Icons.person,
+                      color: Colors.white,
+                      size: 30,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    winner.ganhadorNome.isNotEmpty ? winner.ganhadorNome : 'Anônimo',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    winner.ganhadorNome.isNotEmpty
+                        ? winner.ganhadorNome
+                        : 'Anônimo',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (winner.ganhadorWhatsapp.isNotEmpty)
-                    _buildInfoRow(Icons.phone, _maskString(winner.ganhadorWhatsapp)),
+                    _buildInfoRow(
+                      Icons.phone,
+                      _maskString(winner.ganhadorWhatsapp),
+                    ),
                   if (winner.ganhadorEndereco.isNotEmpty)
                     _buildInfoRow(
                       Icons.location_on,
                       _maskString(winner.ganhadorEndereco),
                       isMultiLine: true,
                     ),
-                  if (winner.ganhadorCodigoPromotor != null && winner.ganhadorCodigoPromotor!.isNotEmpty)
+                  if (winner.ganhadorCodigoPromotor != null &&
+                      winner.ganhadorCodigoPromotor!.isNotEmpty)
                     _buildInfoRow(
                       Icons.badge,
-                      'Promotor: ${winner.ganhadorCodigoPromotor}',
+                      'Promotor: ${_getPromoterName(winner.ganhadorCodigoPromotor!)}',
                     ),
                   if (winner.ganhadorComprovanteBase64.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () => _showReceipt(context, winner.ganhadorComprovanteBase64),
+                      onPressed: () => _showReceipt(
+                        context,
+                        winner.ganhadorComprovanteBase64,
+                      ),
                       icon: const Icon(Icons.receipt_long),
                       label: const Text('Comprovante de Pagamento'),
                       style: ElevatedButton.styleFrom(
@@ -208,6 +230,16 @@ class WinnerView extends StatelessWidget {
     return "${value.substring(0, 7)}.......${value.substring(value.length - 2)}";
   }
 
+  String _getPromoterName(String code) {
+    if (raffle.promotores != null) {
+      try {
+        final promoter = raffle.promotores!.firstWhere((p) => p.id == code);
+        return promoter.nome;
+      } catch (_) {}
+    }
+    return code;
+  }
+
   void _showReceipt(BuildContext context, String base64) {
     showDialog(
       context: context,
@@ -219,11 +251,13 @@ class WinnerView extends StatelessWidget {
               title: const Text('Comprovante'),
               leading: const CloseButton(),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Image.memory(
-                ImageHelper.decodeBase64Image(base64),
-                fit: BoxFit.contain,
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Image.memory(
+                  ImageHelper.decodeBase64Image(base64),
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           ],

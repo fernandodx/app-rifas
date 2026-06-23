@@ -23,7 +23,9 @@ class HomeScreen extends StatelessWidget {
               // After signing out, replace the current screen with the RegisterScreen
               if (context.mounted) {
                 Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const RegisterScreen(),
+                  ),
                 );
               }
             },
@@ -52,7 +54,10 @@ class HomeScreen extends StatelessWidget {
                     user.displayName != null && user.displayName!.isNotEmpty
                         ? 'Welcome, ${user.displayName}!'
                         : 'Welcome!',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   if (user.photoURL != null)

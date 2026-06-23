@@ -121,7 +121,7 @@ abstract class _AuthStore with Store {
   @action
   Future<void> updateProfile(String nome, String telefone) async {
     if (appUser == null) return;
-    
+
     isLoading = true;
     errorMessage = null;
     try {

@@ -45,11 +45,14 @@ class AuthService {
     try {
       if (kIsWeb) {
         GoogleAuthProvider authProvider = GoogleAuthProvider();
-        final UserCredential userCredential = await _auth.signInWithPopup(authProvider);
+        final UserCredential userCredential = await _auth.signInWithPopup(
+          authProvider,
+        );
         return userCredential.user;
       } else {
         // 1. Trigger the authentication flow.
-        final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
+        final GoogleSignInAccount googleUser = await _googleSignIn
+            .authenticate();
 
         // 2. Obtain the auth details from the request (synchronously).
         final GoogleSignInAuthentication googleAuth = googleUser.authentication;
@@ -60,7 +63,9 @@ class AuthService {
         );
 
         // 4. Sign in to Firebase with the Google credential.
-        final UserCredential userCredential = await _auth.signInWithCredential(credential);
+        final UserCredential userCredential = await _auth.signInWithCredential(
+          credential,
+        );
         return userCredential.user;
       }
     } on Exception catch (e, s) {

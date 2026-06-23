@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 import '../models/raffle.dart';
 import '../models/ticket.dart';
@@ -76,12 +77,50 @@ class FirebaseService {
         throw Exception("Raffle does not exist!");
       }
 
-      // Get all ticket numbers for this raffle
-      final ticketsSnapshot = await raffleRef.collection('tickets').get();
-      final existingNumbers = ticketsSnapshot.docs
-          .map((doc) => doc.data()['numeros'] as List<dynamic>)
-          .expand((numbers) => numbers)
-          .toSet();
+      final data = snapshot.data();
+      Set<int> existingNumbers = <int>{};
+      bool hasNumerosVendidos =
+          data != null && data.containsKey('numerosVendidos');
+
+      if (hasNumerosVendidos) {
+        existingNumbers =
+            (data['numerosVendidos'] as List<dynamic>?)
+                ?.map((n) => n as int)
+                .toSet() ??
+            <int>{};
+      } else {
+        // Fallback for compatibility: query all tickets only if the user is an admin.
+        // Non-admins do not have read permission on the 'tickets' collection, so querying it will fail the transaction.
+        bool isAdmin = false;
+        final currentUser = FirebaseAuth.instance.currentUser;
+        if (currentUser != null) {
+          try {
+            final userDoc = await transaction.get(
+              _db.collection('users').doc(currentUser.uid),
+            );
+            if (userDoc.exists && userDoc.data()?['role'] == 'admin') {
+              isAdmin = true;
+            }
+          } catch (_) {
+            // Ignore error, assume not admin
+          }
+        }
+
+        if (isAdmin) {
+          try {
+            final ticketsSnapshot = await raffleRef.collection('tickets').get();
+            existingNumbers = ticketsSnapshot.docs
+                .map((doc) => doc.data()['numeros'] as List<dynamic>)
+                .expand((numbers) => numbers)
+                .map((n) => n as int)
+                .toSet();
+          } catch (_) {
+            existingNumbers = <int>{};
+          }
+        } else {
+          existingNumbers = <int>{};
+        }
+      }
 
       // Generate unique random numbers
       final random = Random();
@@ -116,6 +155,19 @@ class FirebaseService {
       final newTicketRef = raffleRef.collection('tickets').doc();
       transaction.set(newTicketRef, newTicket.toFirestore());
 
+      // Update the raffle document with new numbers and ranking
+      final updatedNumbers = [...existingNumbers, ...newNumbers];
+      final updates = <String, dynamic>{'numerosVendidos': updatedNumbers};
+
+      if (ticket.codigoPromotor != null && ticket.codigoPromotor!.isNotEmpty) {
+        final ranking = Map<String, dynamic>.from(data?['ranking'] ?? {});
+        ranking[ticket.codigoPromotor!] =
+            (ranking[ticket.codigoPromotor!] as int? ?? 0) + ticket.quantidade;
+        updates['ranking'] = ranking;
+      }
+
+      transaction.update(raffleRef, updates);
+
       return newNumbers.toList();
     });
   }
@@ -148,25 +200,18 @@ class FirebaseService {
   }
 
   Stream<List<MapEntry<String, int>>> getRanking(String raffleId) {
-    return _db
-        .collection('raffles')
-        .doc(raffleId)
-        .collection('tickets')
-        .snapshots()
-        .map((snapshot) {
-          final Map<String, int> counts = {};
-          for (var doc in snapshot.docs) {
-            final data = doc.data();
-            final codigoVendedor = data['codigoVendedor'] as String?;
-            if (codigoVendedor != null && codigoVendedor.isNotEmpty) {
-              final qtde = data['quantidade'] as int? ?? 0;
-              counts[codigoVendedor] = (counts[codigoVendedor] ?? 0) + qtde;
-            }
-          }
-          final sortedList = counts.entries.toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
-          return sortedList;
-        });
+    return _db.collection('raffles').doc(raffleId).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      if (data == null) return [];
+      final Map<String, dynamic> rawRanking =
+          data['ranking'] as Map<String, dynamic>? ?? {};
+      final counts = rawRanking.map(
+        (key, value) => MapEntry(key, value as int),
+      );
+      final sortedList = counts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      return sortedList;
+    });
   }
 
   Future<void> validatePayment(String raffleId, String ticketId) {
@@ -193,7 +238,7 @@ class FirebaseService {
         throw Exception("Nenhum bilhete encontrado para o sorteio!");
       }
 
-      final data = raffleSnapshot.data() as Map<String, dynamic>?;
+      final data = raffleSnapshot.data();
       final List<dynamic> rawPrizes = data?['prizes'] ?? [];
       final int numPrizes = rawPrizes.isEmpty ? 1 : rawPrizes.length;
 
@@ -244,6 +289,45 @@ class FirebaseService {
       transaction.update(raffleRef, {
         'status': 'fechada',
         'ganhadores': ganhadores,
+      });
+    });
+  }
+
+  Future<void> recalculateRanking(String raffleId) async {
+    final raffleRef = _db.collection('raffles').doc(raffleId);
+
+    return _db.runTransaction((transaction) async {
+      final raffleSnapshot = await transaction.get(raffleRef);
+      if (!raffleSnapshot.exists) {
+        throw Exception("Raffle does not exist!");
+      }
+
+      final ticketsSnapshot = await raffleRef.collection('tickets').get();
+      final Map<String, int> ranking = {};
+      final Set<int> soldNumbers = {};
+
+      for (var doc in ticketsSnapshot.docs) {
+        final ticketData = doc.data();
+        final String? sellerCode = ticketData['codigoVendedor'] as String?;
+        final int quantidade = ticketData['quantidade'] as int? ?? 0;
+        final List<dynamic>? numbers = ticketData['numeros'] as List<dynamic>?;
+
+        if (numbers != null) {
+          for (var n in numbers) {
+            if (n is int) {
+              soldNumbers.add(n);
+            }
+          }
+        }
+
+        if (sellerCode != null && sellerCode.isNotEmpty && quantidade > 0) {
+          ranking[sellerCode] = (ranking[sellerCode] ?? 0) + quantidade;
+        }
+      }
+
+      transaction.update(raffleRef, {
+        'ranking': ranking,
+        'numerosVendidos': soldNumbers.toList(),
       });
     });
   }

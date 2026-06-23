@@ -28,7 +28,9 @@ class RegisterScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   Text(
                     'Criar Nova Conta',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 32),
                   if (authStore.errorMessage != null)
@@ -39,47 +41,49 @@ class RegisterScreen extends StatelessWidget {
                         style: const TextStyle(color: Colors.red),
                       ),
                     ),
-                TextField(
-                  controller: emailController,
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                TextField(
-                  controller: passwordController,
-                  decoration: const InputDecoration(labelText: 'Password'),
-                  obscureText: true,
-                ),
-                const SizedBox(height: 20),
-                if (authStore.isLoading)
-                  const CircularProgressIndicator()
-                else
-                  ElevatedButton(
-                    onPressed: () async {
-                      await authStore.registerWithEmail(
-                        emailController.text,
-                        passwordController.text,
-                      );
-                      if (context.mounted && authStore.isAuthenticated) {
-                        context.go('/');
-                      }
-                    },
-                    child: const Text('Registrar'),
+                  TextField(
+                    controller: emailController,
+                    decoration: const InputDecoration(labelText: 'Email'),
                   ),
-                const SizedBox(height: 20),
-                if (!authStore.isLoading)
-                  ElevatedButton.icon(
-                    icon: const Icon(Icons.g_mobiledata), // Replace with a proper Google icon later
-                    onPressed: () async {
-                      await authStore.signInWithGoogle();
-                      if (context.mounted && authStore.isAuthenticated) {
-                        context.go('/');
-                      }
-                    },
-                    label: const Text('Entrar com Google'),
+                  TextField(
+                    controller: passwordController,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                    obscureText: true,
                   ),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 20),
+                  if (authStore.isLoading)
+                    const CircularProgressIndicator()
+                  else
+                    ElevatedButton(
+                      onPressed: () async {
+                        await authStore.registerWithEmail(
+                          emailController.text,
+                          passwordController.text,
+                        );
+                        if (context.mounted && authStore.isAuthenticated) {
+                          context.go('/');
+                        }
+                      },
+                      child: const Text('Registrar'),
+                    ),
+                  const SizedBox(height: 20),
+                  if (!authStore.isLoading)
+                    ElevatedButton.icon(
+                      icon: const Icon(
+                        Icons.g_mobiledata,
+                      ), // Replace with a proper Google icon later
+                      onPressed: () async {
+                        await authStore.signInWithGoogle();
+                        if (context.mounted && authStore.isAuthenticated) {
+                          context.go('/');
+                        }
+                      },
+                      label: const Text('Entrar com Google'),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

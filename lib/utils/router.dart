@@ -14,6 +14,7 @@ import '../views/profile_screen.dart';
 import '../views/ranking_screen.dart';
 import '../views/promoter_config_screen.dart';
 import '../views/winner_view.dart';
+import '../views/edit_raffle_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -70,7 +71,7 @@ final GoRouter appRouter = GoRouter(
       builder: (BuildContext context, GoRouterState state) {
         final authStore = Provider.of<AuthStore>(context, listen: false);
         if (!authStore.isAdmin) return const HomeScreen();
-        
+
         final idOrSlug = state.pathParameters['idOrSlug']!;
         final raffle = state.extra as Raffle?;
         if (raffle != null) return PromoterConfigScreen(initialRaffle: raffle);
@@ -78,6 +79,22 @@ final GoRouter appRouter = GoRouter(
         return RaffleLoader(
           idOrSlug: idOrSlug,
           builder: (raffle) => PromoterConfigScreen(initialRaffle: raffle),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/admin/edit-raffle/:idOrSlug',
+      builder: (BuildContext context, GoRouterState state) {
+        final authStore = Provider.of<AuthStore>(context, listen: false);
+        if (!authStore.isAdmin) return const HomeScreen();
+
+        final idOrSlug = state.pathParameters['idOrSlug']!;
+        final raffle = state.extra as Raffle?;
+        if (raffle != null) return EditRaffleScreen(raffle: raffle);
+
+        return RaffleLoader(
+          idOrSlug: idOrSlug,
+          builder: (raffle) => EditRaffleScreen(raffle: raffle),
         );
       },
     ),
@@ -127,17 +144,26 @@ class RaffleLoader extends StatelessWidget {
   final String idOrSlug;
   final Widget Function(Raffle) builder;
 
-  const RaffleLoader({super.key, required this.idOrSlug, required this.builder});
+  const RaffleLoader({
+    super.key,
+    required this.idOrSlug,
+    required this.builder,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final firebaseService = Provider.of<FirebaseService>(context, listen: false);
+    final firebaseService = Provider.of<FirebaseService>(
+      context,
+      listen: false,
+    );
 
     return FutureBuilder<Raffle?>(
       future: firebaseService.getRaffleBySlug(idOrSlug),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
 
         if (snapshot.hasData && snapshot.data != null) {
@@ -149,7 +175,9 @@ class RaffleLoader extends StatelessWidget {
           future: firebaseService.getRaffleById(idOrSlug),
           builder: (context, snapshotId) {
             if (snapshotId.connectionState == ConnectionState.waiting) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
             }
 
             if (snapshotId.hasData && snapshotId.data != null) {
@@ -162,9 +190,16 @@ class RaffleLoader extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                    const Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red,
+                    ),
                     const SizedBox(height: 16),
-                    const Text('Rifa não encontrada!', style: TextStyle(fontSize: 20)),
+                    const Text(
+                      'Rifa não encontrada!',
+                      style: TextStyle(fontSize: 20),
+                    ),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => context.go('/'),

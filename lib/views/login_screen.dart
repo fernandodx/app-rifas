@@ -28,7 +28,9 @@ class LoginScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   Text(
                     'Bem-vindo ao App de Rifas',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 32),
                   if (authStore.errorMessage != null)
@@ -39,50 +41,50 @@ class LoginScreen extends StatelessWidget {
                         style: const TextStyle(color: Colors.red),
                       ),
                     ),
-                TextField(
-                  controller: emailController,
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                TextField(
-                  controller: passwordController,
-                  decoration: const InputDecoration(labelText: 'Password'),
-                  obscureText: true,
-                ),
-                const SizedBox(height: 20),
-                if (authStore.isLoading)
-                  const CircularProgressIndicator()
-                else
-                  ElevatedButton(
-                    onPressed: () async {
-                      await authStore.signInWithEmail(
-                        emailController.text,
-                        passwordController.text,
-                      );
-                      if (context.mounted && authStore.isAuthenticated) {
-                        context.go('/');
-                      }
-                    },
-                    child: const Text('Login'),
+                  TextField(
+                    controller: emailController,
+                    decoration: const InputDecoration(labelText: 'Email'),
                   ),
-                const SizedBox(height: 10),
-                if (!authStore.isLoading)
-                  ElevatedButton(
-                    onPressed: () async {
-                      await authStore.signInWithGoogle();
-                      if (context.mounted && authStore.isAuthenticated) {
-                        context.go('/');
-                      }
-                    },
-                    child: const Text('Login com Google'),
+                  TextField(
+                    controller: passwordController,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                    obscureText: true,
                   ),
-                TextButton(
-                  onPressed: () => context.push('/register'),
-                  child: const Text('Não tem conta? Registre-se'),
-                ),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 20),
+                  if (authStore.isLoading)
+                    const CircularProgressIndicator()
+                  else
+                    ElevatedButton(
+                      onPressed: () async {
+                        await authStore.signInWithEmail(
+                          emailController.text,
+                          passwordController.text,
+                        );
+                        if (context.mounted && authStore.isAuthenticated) {
+                          context.go('/');
+                        }
+                      },
+                      child: const Text('Login'),
+                    ),
+                  const SizedBox(height: 10),
+                  if (!authStore.isLoading)
+                    ElevatedButton(
+                      onPressed: () async {
+                        await authStore.signInWithGoogle();
+                        if (context.mounted && authStore.isAuthenticated) {
+                          context.go('/');
+                        }
+                      },
+                      child: const Text('Login com Google'),
+                    ),
+                  TextButton(
+                    onPressed: () => context.push('/register'),
+                    child: const Text('Não tem conta? Registre-se'),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
