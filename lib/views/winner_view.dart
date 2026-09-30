@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/raffle.dart';
 import '../widgets/custom_app_bar.dart';
 import '../utils/image_helper.dart';
@@ -166,13 +167,12 @@ class WinnerView extends StatelessWidget {
                       Icons.badge,
                       'Promotor: ${_getPromoterName(winner.ganhadorCodigoPromotor!)}',
                     ),
-                  if (winner.ganhadorComprovanteBase64.isNotEmpty) ...[
+                  if (winner.ganhadorComprovanteBase64.isNotEmpty ||
+                      (winner.ticketId != null &&
+                          winner.ticketId!.isNotEmpty)) ...[
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () => _showReceipt(
-                        context,
-                        winner.ganhadorComprovanteBase64,
-                      ),
+                      onPressed: () => _handleShowReceipt(context, winner),
                       icon: const Icon(Icons.receipt_long),
                       label: const Text('Comprovante de Pagamento'),
                       style: ElevatedButton.styleFrom(
@@ -238,6 +238,56 @@ class WinnerView extends StatelessWidget {
       } catch (_) {}
     }
     return code;
+  }
+
+  Future<void> _handleShowReceipt(BuildContext context, Winner winner) async {
+    if (winner.ganhadorComprovanteBase64.isNotEmpty) {
+      _showReceipt(context, winner.ganhadorComprovanteBase64);
+      return;
+    }
+
+    if (winner.ticketId != null && winner.ticketId!.isNotEmpty) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      );
+
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('raffles')
+            .doc(raffle.id)
+            .collection('tickets')
+            .doc(winner.ticketId)
+            .get();
+
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
+
+        final comprovante = doc.data()?['comprovanteBase64'] as String?;
+        if (comprovante != null && comprovante.isNotEmpty) {
+          if (context.mounted) {
+            _showReceipt(context, comprovante);
+          }
+        } else {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Comprovante não disponível no bilhete.'),
+              ),
+            );
+          }
+        }
+      } catch (e) {
+        if (context.mounted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao carregar comprovante: $e')),
+          );
+        }
+      }
+    }
   }
 
   void _showReceipt(BuildContext context, String base64) {

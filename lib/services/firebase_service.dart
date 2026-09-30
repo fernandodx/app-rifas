@@ -281,8 +281,9 @@ class FirebaseService {
           'numero_sorteado': winningNumber,
           'ganhador_whatsapp': winnerTicket.whatsapp,
           'ganhador_endereco': winnerTicket.endereco,
-          'ganhador_comprovante_base64': winnerTicket.comprovanteBase64,
+          'ganhador_comprovante_base64': '',
           'ganhador_codigo_vendedor': winnerTicket.codigoPromotor,
+          'ticket_id': winnerTicket.id,
         });
       }
 

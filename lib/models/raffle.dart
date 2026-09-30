@@ -38,6 +38,7 @@ class Winner {
   final String ganhadorEndereco;
   final String ganhadorComprovanteBase64;
   final String? ganhadorCodigoPromotor;
+  final String? ticketId;
 
   Winner({
     required this.prizeColocacao,
@@ -48,6 +49,7 @@ class Winner {
     required this.ganhadorEndereco,
     required this.ganhadorComprovanteBase64,
     this.ganhadorCodigoPromotor,
+    this.ticketId,
   });
 
   factory Winner.fromMap(Map<String, dynamic> data) {
@@ -60,6 +62,7 @@ class Winner {
       ganhadorEndereco: data['ganhador_endereco'] ?? '',
       ganhadorComprovanteBase64: data['ganhador_comprovante_base64'] ?? '',
       ganhadorCodigoPromotor: data['ganhador_codigo_vendedor'],
+      ticketId: data['ticket_id'],
     );
   }
 
@@ -73,6 +76,7 @@ class Winner {
       'ganhador_endereco': ganhadorEndereco,
       'ganhador_comprovante_base64': ganhadorComprovanteBase64,
       'ganhador_codigo_vendedor': ganhadorCodigoPromotor,
+      if (ticketId != null) 'ticket_id': ticketId,
     };
   }
 }
